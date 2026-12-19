@@ -1,0 +1,690 @@
+{% extends "base.html" %}
+
+{% block title %}Generate AI Quiz — Quiz Master{% endblock %}
+{% block page_heading %}Generate AI Quiz{% endblock %}
+
+{% block content %}
+<div style="max-width: 1120px; margin: 0 auto; display:flex; flex-direction:column; gap: 16px;">
+
+  <!-- Alert Area for Errors / Status -->
+  <div id="aiAlertBanner" style="display:{% if not is_configured %}block{% else %}none{% endif %}; padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; {% if not is_configured %}background-color: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24;{% endif %}">
+    {% if not is_configured %}Gemini API key is not configured. Set <code>GEMINI_API_KEY</code> in your <code>.env</code> file to enable AI generation.{% endif %}
+  </div>
+
+  <!-- Configuration & Generation Card -->
+  <div class="qm-card" style="padding: 20px 24px;">
+    <!-- Mode Tabs: Topic vs PDF -->
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 12px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle);">
+      <div style="display:flex; gap: 8px;">
+        <button type="button" onclick="switchGenMode('topic')" id="tabModeTopic" class="btn btn-sm" style="background-color: var(--success); color: #fff; border-color: var(--success);">
+          <i data-lucide="brain-circuit" style="width: 14px; height: 14px;"></i>
+          <span>Topic / Learning Objective</span>
+        </button>
+        <button type="button" onclick="switchGenMode('pdf')" id="tabModePdf" class="btn btn-secondary btn-sm">
+          <i data-lucide="file-up" style="width: 14px; height: 14px;"></i>
+          <span>From PDF Material</span>
+        </button>
+      </div>
+
+      <!-- Target Mode: New Quiz vs Existing Quiz -->
+      <div style="display:flex; align-items:center; gap: 10px; flex-wrap:wrap;">
+        <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Destination:</span>
+        <select id="quizSaveMode" class="form-control" style="width: auto; padding: 6px 12px; font-size: 13px;" onchange="toggleQuizSaveMode()">
+          <option value="new_quiz" {% if not selected_quiz_id %}selected{% endif %}>Create New Quiz</option>
+          <option value="existing_quiz" {% if selected_quiz_id %}selected{% endif %}>Add to Existing Quiz</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Existing Quiz Selector (shown when mode == existing_quiz) -->
+    <div id="existingQuizSection" style="display: {% if selected_quiz_id %}block{% else %}none{% endif %}; margin-bottom: 20px; padding: 16px; background-color: var(--bg-surface-elevated); border-radius: 12px; border: 1px solid var(--border-subtle);">
+      <label class="form-label" for="targetQuizId">Select Existing Quiz *</label>
+      <select id="targetQuizId" class="form-control" onchange="syncSubjectChapterFromQuiz()">
+        <option value="">-- Choose a Quiz --</option>
+        {% for q in quizzes %}
+          <option value="{{ q.id }}" data-subject="{{ q.subject }}" data-chapter="{{ q.chapter or '' }}" {% if selected_quiz_id == q.id %}selected{% endif %}>
+            {{ q.title }} ({{ q.subject }}{% if q.chapter %} • {{ q.chapter }}{% endif %})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- New Quiz Metadata (shown when mode == new_quiz) -->
+    <div id="newQuizSection" style="display: {% if selected_quiz_id %}none{% else %}grid{% endif %}; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 18px;">
+      <div class="form-group" style="margin-bottom: 0; grid-column: span 2;">
+        <label class="form-label" for="quizTitle">Quiz Title *</label>
+        <input type="text" id="quizTitle" class="form-control" placeholder="e.g. Chapter 4: Cellular Respiration Assessment">
+      </div>
+      <div class="form-group" style="margin-bottom: 0;">
+        <label class="form-label" for="quizDuration">Duration (Minutes)</label>
+        <input type="number" id="quizDuration" class="form-control" value="30" min="1" max="360">
+      </div>
+      <div class="form-group" style="margin-bottom: 0;">
+        <label class="form-label" for="quizPassMarks">Pass Marks</label>
+        <input type="number" id="quizPassMarks" class="form-control" value="3.0" step="0.5" min="0">
+      </div>
+    </div>
+
+    <!-- Subject & Chapter -->
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px;">
+      <div class="form-group" style="margin-bottom: 0;">
+        <label class="form-label" for="aiSubject">Subject *</label>
+        <input type="text" id="aiSubject" list="subjectSuggestions" class="form-control" placeholder="e.g. Biology, Computer Science, Physics">
+        <datalist id="subjectSuggestions">
+          {% for s in subjects %}
+            <option value="{{ s }}">
+          {% endfor %}
+        </datalist>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label class="form-label" for="aiChapter">Chapter / Unit</label>
+        <input type="text" id="aiChapter" list="chapterSuggestions" class="form-control" placeholder="e.g. Chapter 4: Genetics">
+        <datalist id="chapterSuggestions">
+          {% for c in chapters %}
+            <option value="{{ c }}">
+          {% endfor %}
+        </datalist>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label class="form-label" for="aiDifficulty">Difficulty</label>
+        <select id="aiDifficulty" class="form-control">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label class="form-label" for="aiCount">Number of Questions (1–15)</label>
+        <input type="number" id="aiCount" class="form-control" value="5" min="1" max="15">
+      </div>
+    </div>
+
+    <!-- Topic Input Panel -->
+    <div id="panelTopicInput" class="form-group">
+      <label class="form-label" for="aiTopic">Topic or Learning Objective *</label>
+      <textarea id="aiTopic" rows="2" class="form-control" placeholder="e.g. Explain oxidative phosphorylation, ATP synthesis, and electron transport chain mechanisms."></textarea>
+    </div>
+
+    <!-- PDF Upload Panel -->
+    <div id="panelPdfInput" style="display:none; margin-bottom: 18px;">
+      <label class="form-label">Upload PDF Learning Material (Max 16MB)</label>
+      <div style="background-color: var(--bg-surface-elevated); border: 2px dashed var(--border-accent); border-radius: 12px; padding: 20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap: 14px;">
+        <div style="display:flex; align-items:center; gap: 12px;">
+          <i data-lucide="file-text" style="width: 28px; height: 28px; color: var(--success);"></i>
+          <div>
+            <div style="font-size: 14px; font-weight: 600;" id="pdfSelectedLabel">No PDF selected yet</div>
+            <div style="font-size: 12px; color: var(--text-muted);">PyMuPDF extracts text; Gemini derives questions strictly from your document.</div>
+          </div>
+        </div>
+        <div>
+          <input type="file" id="aiPdfFile" accept=".pdf" style="display:none;" onchange="onPdfFileChosen(this)">
+          <button type="button" onclick="document.getElementById('aiPdfFile').click()" class="btn btn-secondary btn-sm">
+            <i data-lucide="upload" style="width: 14px; height: 14px;"></i>
+            <span>Choose PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Question Types Selection -->
+    <div style="background-color: var(--bg-surface-elevated); padding: 14px 18px; border-radius: 12px; border: 1px solid var(--border-subtle); margin-bottom: 20px;">
+      <div style="font-size: 13px; font-weight: 700; margin-bottom: 10px;">Question Types to Generate *</div>
+      <div style="display:flex; gap: 20px; flex-wrap:wrap;">
+        <label style="display:flex; align-items:center; gap: 8px; font-size: 13px; cursor:pointer;">
+          <input type="checkbox" class="qtype-check" value="single" checked style="accent-color: var(--success);">
+          <span>Multiple Choice (Single Correct)</span>
+        </label>
+        <label style="display:flex; align-items:center; gap: 8px; font-size: 13px; cursor:pointer;">
+          <input type="checkbox" class="qtype-check" value="true_false" style="accent-color: var(--success);">
+          <span>True / False</span>
+        </label>
+        <label style="display:flex; align-items:center; gap: 8px; font-size: 13px; cursor:pointer;">
+          <input type="checkbox" class="qtype-check" value="multiple" style="accent-color: var(--success);">
+          <span>Multiple Select (Multiple Correct)</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Generate Action Button & Loading State -->
+    <div style="display:flex; align-items:center; justify-content:space-between; gap: 16px; flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; gap: 16px; flex-wrap:wrap;">
+        <button type="button" onclick="generateQuestions()" id="btnGenerateQuiz" class="btn btn-success" style="background-color: var(--success); color: #fff; border-color: var(--success); padding: 12px 24px;" {% if not is_configured %}disabled{% endif %}>
+          <i data-lucide="sparkles" style="width: 17px; height: 17px;"></i>
+          <span>Generate Questions with Gemini</span>
+        </button>
+
+        <div id="genLoadingIndicator" style="display:none; align-items:center; gap: 10px; font-size: 13px; color: var(--text-muted);">
+          <div style="width: 18px; height: 18px; border: 2px solid var(--border-accent); border-top-color: var(--success); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+          <span id="genLoadingText">Generating questions with Google Gemini...</span>
+        </div>
+      </div>
+
+      <label style="display:flex; align-items:center; gap: 8px; font-size: 12px; color: var(--text-muted); cursor:pointer;" title="Bypass cached responses and call Gemini for fresh questions">
+        <input type="checkbox" id="forceRefreshCheck" style="accent-color: var(--success);">
+        <span>Fresh Generation (Bypass Cache)</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Review & Edit Generated Questions Workspace -->
+  <div id="reviewWorkspace" class="qm-card" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 14px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle);">
+      <div>
+        <div style="display:flex; align-items:center; gap: 8px;">
+          <span class="badge badge-success">Review & Edit Mode</span>
+          <span style="font-size: 13px; color: var(--text-muted);"><b id="reviewCountBadge">0</b> questions ready</span>
+        </div>
+        <h3 style="font-size: 18px; font-weight: 700; margin-top: 4px;">Inspect, Edit & Approve Questions</h3>
+        <p style="font-size: 12px; color: var(--text-muted);">Modify prompts, edit options, switch correct answers, delete unwanted items, or regenerate individual questions.</p>
+      </div>
+
+      <div style="display:flex; align-items:center; gap: 14px; flex-wrap:wrap;">
+        <label id="publishCheckboxWrap" style="display: {% if selected_quiz_id %}none{% else %}flex{% endif %}; align-items:center; gap: 8px; font-size: 13px; cursor:pointer;">
+          <input type="checkbox" id="publishNowCheck" style="accent-color: var(--success);">
+          <span>Publish Quiz Immediately</span>
+        </label>
+
+        <button type="button" onclick="saveApprovedQuiz()" id="btnSaveQuiz" class="btn btn-success" style="background-color: var(--success); color: #fff; border-color: var(--success); padding: 11px 22px;">
+          <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i>
+          <span>Approve & Save Quiz</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="questionsEditorList" style="display:flex; flex-direction:column; gap: 18px;"></div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<style>
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+<script>
+  const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+  let activeGenMode = 'topic'; // 'topic' | 'pdf'
+  let generatedQuestions = [];
+
+  function showBanner(msg, type = 'danger') {
+    const el = document.getElementById('aiAlertBanner');
+    el.style.display = 'block';
+    if (type === 'success') {
+      el.style.backgroundColor = 'rgba(16, 185, 129, 0.12)';
+      el.style.border = '1px solid rgba(16, 185, 129, 0.4)';
+      el.style.color = '#34d399';
+    } else if (type === 'warning') {
+      el.style.backgroundColor = 'rgba(245, 158, 11, 0.12)';
+      el.style.border = '1px solid rgba(245, 158, 11, 0.4)';
+      el.style.color = '#fbbf24';
+    } else {
+      el.style.backgroundColor = 'rgba(239, 68, 68, 0.12)';
+      el.style.border = '1px solid rgba(239, 68, 68, 0.4)';
+      el.style.color = '#f87171';
+    }
+    el.textContent = msg;
+  }
+
+  function hideBanner() {
+    document.getElementById('aiAlertBanner').style.display = 'none';
+  }
+
+  function switchGenMode(mode) {
+    activeGenMode = mode;
+    const topicBtn = document.getElementById('tabModeTopic');
+    const pdfBtn = document.getElementById('tabModePdf');
+    if (mode === 'topic') {
+      topicBtn.className = 'btn btn-sm';
+      topicBtn.style.backgroundColor = 'var(--success)';
+      topicBtn.style.color = '#fff';
+      topicBtn.style.borderColor = 'var(--success)';
+      pdfBtn.className = 'btn btn-secondary btn-sm';
+      pdfBtn.style.cssText = '';
+      document.getElementById('panelTopicInput').style.display = 'flex';
+      document.getElementById('panelPdfInput').style.display = 'none';
+    } else {
+      pdfBtn.className = 'btn btn-sm';
+      pdfBtn.style.backgroundColor = 'var(--success)';
+      pdfBtn.style.color = '#fff';
+      pdfBtn.style.borderColor = 'var(--success)';
+      topicBtn.className = 'btn btn-secondary btn-sm';
+      topicBtn.style.cssText = '';
+      document.getElementById('panelTopicInput').style.display = 'none';
+      document.getElementById('panelPdfInput').style.display = 'block';
+    }
+  }
+
+  function toggleQuizSaveMode() {
+    const mode = document.getElementById('quizSaveMode').value;
+    document.getElementById('newQuizSection').style.display = mode === 'new_quiz' ? 'grid' : 'none';
+    document.getElementById('existingQuizSection').style.display = mode === 'existing_quiz' ? 'block' : 'none';
+    document.getElementById('publishCheckboxWrap').style.display = mode === 'new_quiz' ? 'flex' : 'none';
+    if (mode === 'existing_quiz') {
+      syncSubjectChapterFromQuiz();
+    }
+  }
+
+  function syncSubjectChapterFromQuiz() {
+    const sel = document.getElementById('targetQuizId');
+    const opt = sel.options[sel.selectedIndex];
+    if (opt && opt.value) {
+      if (opt.dataset.subject && !document.getElementById('aiSubject').value.trim()) {
+        document.getElementById('aiSubject').value = opt.dataset.subject;
+      }
+      if (opt.dataset.chapter && !document.getElementById('aiChapter').value.trim()) {
+        document.getElementById('aiChapter').value = opt.dataset.chapter;
+      }
+    }
+  }
+
+  function onPdfFileChosen(input) {
+    if (input.files && input.files[0]) {
+      const f = input.files[0];
+      document.getElementById('pdfSelectedLabel').textContent = `${f.name} (${Math.round(f.size / 1024)} KB)`;
+    }
+  }
+
+  function getSelectedQuestionTypes() {
+    const checks = document.querySelectorAll('.qtype-check:checked');
+    return Array.from(checks).map(c => c.value);
+  }
+
+  async function generateQuestions() {
+    hideBanner();
+    const subject = document.getElementById('aiSubject').value.trim();
+    const chapter = document.getElementById('aiChapter').value.trim();
+    const difficulty = document.getElementById('aiDifficulty').value;
+    const count = parseInt(document.getElementById('aiCount').value, 10) || 5;
+    const questionTypes = getSelectedQuestionTypes();
+    const forceRefresh = document.getElementById('forceRefreshCheck').checked;
+
+    if (!subject) {
+      showBanner('Please enter a Subject before generating questions.', 'warning');
+      return;
+    }
+    if (questionTypes.length === 0) {
+      showBanner('Please select at least one Question Type.', 'warning');
+      return;
+    }
+
+    const btn = document.getElementById('btnGenerateQuiz');
+    const loader = document.getElementById('genLoadingIndicator');
+    const loaderText = document.getElementById('genLoadingText');
+    btn.disabled = true;
+    loader.style.display = 'flex';
+
+    try {
+      let result;
+      if (activeGenMode === 'topic') {
+        const topic = document.getElementById('aiTopic').value.trim();
+        if (!topic) {
+          showBanner('Please enter a Topic or Learning Objective.', 'warning');
+          btn.disabled = false;
+          loader.style.display = 'none';
+          return;
+        }
+        loaderText.textContent = 'Generating questions with Google Gemini...';
+        const resp = await fetch('/ai/generate-topic', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+          body: JSON.stringify({ topic, subject, chapter, difficulty, count, question_types: questionTypes, force_refresh: forceRefresh })
+        });
+        result = await resp.json();
+      } else {
+        const fileInput = document.getElementById('aiPdfFile');
+        if (!fileInput.files || !fileInput.files[0]) {
+          showBanner('Please select a PDF file first.', 'warning');
+          btn.disabled = false;
+          loader.style.display = 'none';
+          return;
+        }
+        loaderText.textContent = 'Step 1/2: Extracting text from PDF...';
+        const formData = new FormData();
+        formData.append('pdf_file', fileInput.files[0]);
+        const upResp = await fetch('/ai/upload-pdf', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': csrfToken },
+          body: formData
+        });
+        const upData = await upResp.json();
+        if (!upData.success) {
+          throw new Error(upData.message || 'PDF upload failed.');
+        }
+        if (upData.is_scanned) {
+          showBanner(upData.warning || 'Scanned PDF detected without selectable text.', 'warning');
+        }
+        loaderText.textContent = 'Step 2/2: Generating questions from extracted PDF content...';
+        const genResp = await fetch('/ai/generate-pdf-quiz', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+          body: JSON.stringify({
+            file_id: upData.file_id,
+            subject,
+            chapter,
+            difficulty,
+            count,
+            question_types: questionTypes,
+            force_refresh: forceRefresh
+          })
+        });
+        result = await genResp.json();
+      }
+
+      if (!result.success) {
+        showBanner(result.message || 'Failed to generate questions.', 'danger');
+        window.showToast(result.message || 'Generation failed', 'danger');
+        return;
+      }
+
+      generatedQuestions = result.questions || [];
+      if (generatedQuestions.length === 0) {
+        showBanner('Gemini returned 0 questions. Please refine your prompt and try again.', 'warning');
+        return;
+      }
+
+      // Auto-fill quiz title if empty
+      const titleInput = document.getElementById('quizTitle');
+      if (titleInput && !titleInput.value.trim()) {
+        const topicVal = document.getElementById('aiTopic').value.trim();
+        titleInput.value = chapter ? `${subject}: ${chapter}` : `${subject} — ${topicVal.slice(0, 45) || 'AI Quiz'}`;
+      }
+
+      renderQuestionsEditor();
+      const cacheNote = result.cached ? ' (reused cached response)' : '';
+      window.showToast(`Generated ${generatedQuestions.length} questions for review${cacheNote}.`, 'success');
+    } catch (err) {
+      showBanner(err.message || 'Network error while communicating with Gemini service.', 'danger');
+      window.showToast(err.message || 'Error generating questions', 'danger');
+    } finally {
+      btn.disabled = false;
+      loader.style.display = 'none';
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderQuestionsEditor() {
+    const container = document.getElementById('questionsEditorList');
+    const workspace = document.getElementById('reviewWorkspace');
+    document.getElementById('reviewCountBadge').textContent = generatedQuestions.length;
+
+    if (generatedQuestions.length === 0) {
+      workspace.style.display = 'none';
+      container.innerHTML = '';
+      return;
+    }
+
+    workspace.style.display = 'block';
+    container.innerHTML = '';
+
+    generatedQuestions.forEach((q, qIdx) => {
+      const card = document.createElement('div');
+      card.id = `qCard_${qIdx}`;
+      card.style.backgroundColor = 'var(--bg-surface-elevated)';
+      card.style.border = '1px solid var(--border-subtle)';
+      card.style.borderRadius = '14px';
+      card.style.padding = '18px';
+
+      const isMultiple = q.question_type === 'multiple';
+      const inputType = isMultiple ? 'checkbox' : 'radio';
+
+      let optionsHtml = '';
+      q.options.forEach((opt, oIdx) => {
+        optionsHtml += `
+          <div style="display:flex; align-items:center; gap: 10px; margin-bottom: 8px;">
+            <input type="${inputType}" name="correct_q_${qIdx}" ${opt.is_correct ? 'checked' : ''} onchange="updateCorrectOption(${qIdx}, ${oIdx}, this.checked)" title="Mark as correct answer" style="accent-color: var(--success); width:16px; height:16px; cursor:pointer;">
+            <input type="text" class="form-control" value="${escapeHtml(opt.option_text)}" oninput="updateOptionText(${qIdx}, ${oIdx}, this.value)" placeholder="Option text...">
+            ${q.question_type !== 'true_false' && q.options.length > 2 ? `
+              <button type="button" onclick="removeOption(${qIdx}, ${oIdx})" class="btn btn-secondary btn-sm" title="Remove option" style="padding: 6px 10px;">✕</button>
+            ` : ''}
+          </div>
+        `;
+      });
+
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 10px; margin-bottom: 12px;">
+          <div style="display:flex; align-items:center; gap: 10px; flex-wrap:wrap;">
+            <span style="font-weight: 800; font-size: 14px; color: var(--success);">Question ${qIdx + 1}</span>
+            <select class="form-control" style="width:auto; padding: 4px 10px; font-size: 12px;" onchange="changeQuestionType(${qIdx}, this.value)">
+              <option value="single" ${q.question_type === 'single' ? 'selected' : ''}>MCQ (Single)</option>
+              <option value="multiple" ${q.question_type === 'multiple' ? 'selected' : ''}>Multiple Select</option>
+              <option value="true_false" ${q.question_type === 'true_false' ? 'selected' : ''}>True / False</option>
+            </select>
+            <input type="number" class="form-control" value="${q.marks || 1}" min="0.5" step="0.5" style="width: 80px; padding: 4px 8px; font-size: 12px;" onchange="generatedQuestions[${qIdx}].marks = parseFloat(this.value) || 1" title="Marks">
+          </div>
+
+          <div style="display:flex; gap: 8px;">
+            <button type="button" onclick="regenerateSingle(${qIdx})" id="regenBtn_${qIdx}" class="btn btn-secondary btn-sm" title="Regenerate this question with Gemini">
+              <i data-lucide="refresh-cw" style="width: 13px; height: 13px;"></i>
+              <span>Regenerate</span>
+            </button>
+            <button type="button" onclick="deleteGeneratedQuestion(${qIdx})" class="btn btn-danger btn-sm" title="Delete question">
+              <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label" style="font-size: 12px;">Question Prompt</label>
+          <textarea rows="2" class="form-control" oninput="generatedQuestions[${qIdx}].prompt = this.value">${escapeHtml(q.prompt)}</textarea>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+            <label class="form-label" style="font-size: 12px; margin:0;">Answer Options (Select correct answer${isMultiple ? 's' : ''})</label>
+            ${q.question_type !== 'true_false' ? `
+              <button type="button" onclick="addOption(${qIdx})" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 11px;">+ Add Option</button>
+            ` : ''}
+          </div>
+          ${optionsHtml}
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" style="font-size: 12px;">Explanation</label>
+          <textarea rows="2" class="form-control" oninput="generatedQuestions[${qIdx}].explanation = this.value" placeholder="Pedagogical explanation...">${escapeHtml(q.explanation || '')}</textarea>
+        </div>
+      `;
+
+      container.appendChild(card);
+    });
+
+    lucide.createIcons();
+    workspace.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function updateOptionText(qIdx, oIdx, val) {
+    generatedQuestions[qIdx].options[oIdx].option_text = val;
+  }
+
+  function updateCorrectOption(qIdx, oIdx, checked) {
+    const q = generatedQuestions[qIdx];
+    if (q.question_type === 'multiple') {
+      q.options[oIdx].is_correct = checked;
+    } else {
+      q.options.forEach((opt, i) => { opt.is_correct = (i === oIdx); });
+    }
+  }
+
+  function changeQuestionType(qIdx, newType) {
+    const q = generatedQuestions[qIdx];
+    q.question_type = newType;
+    if (newType === 'true_false') {
+      q.options = [
+        { option_text: 'True', is_correct: true },
+        { option_text: 'False', is_correct: false }
+      ];
+    } else if (newType === 'single') {
+      let found = false;
+      q.options.forEach(opt => {
+        if (opt.is_correct && !found) {
+          found = true;
+        } else {
+          opt.is_correct = false;
+        }
+      });
+      if (!found && q.options.length > 0) q.options[0].is_correct = true;
+    }
+    renderQuestionsEditor();
+  }
+
+  function addOption(qIdx) {
+    generatedQuestions[qIdx].options.push({ option_text: '', is_correct: false });
+    renderQuestionsEditor();
+  }
+
+  function removeOption(qIdx, oIdx) {
+    if (generatedQuestions[qIdx].options.length <= 2) return;
+    generatedQuestions[qIdx].options.splice(oIdx, 1);
+    renderQuestionsEditor();
+  }
+
+  function deleteGeneratedQuestion(qIdx) {
+    generatedQuestions.splice(qIdx, 1);
+    renderQuestionsEditor();
+  }
+
+  async function regenerateSingle(qIdx) {
+    const q = generatedQuestions[qIdx];
+    const subject = document.getElementById('aiSubject').value.trim() || 'General';
+    const chapter = document.getElementById('aiChapter').value.trim();
+    const topic = document.getElementById('aiTopic').value.trim() || q.prompt;
+    const difficulty = document.getElementById('aiDifficulty').value;
+    const btn = document.getElementById(`regenBtn_${qIdx}`);
+
+    btn.disabled = true;
+    btn.innerHTML = '<span>Regenerating...</span>';
+
+    try {
+      const resp = await fetch('/ai/regenerate-question', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify({
+          topic,
+          subject,
+          chapter,
+          difficulty,
+          question_type: q.question_type,
+          previous_prompt: q.prompt
+        })
+      });
+      const data = await resp.json();
+      if (data.success && data.question) {
+        generatedQuestions[qIdx] = data.question;
+        renderQuestionsEditor();
+        window.showToast(`Question ${qIdx + 1} regenerated.`, 'success');
+      } else {
+        window.showToast(data.message || 'Could not regenerate question.', 'danger');
+        btn.disabled = false;
+        btn.innerHTML = '<span>Regenerate</span>';
+      }
+    } catch (err) {
+      window.showToast('Network error regenerating question.', 'danger');
+      btn.disabled = false;
+      btn.innerHTML = '<span>Regenerate</span>';
+    }
+  }
+
+  async function saveApprovedQuiz() {
+    hideBanner();
+    if (generatedQuestions.length === 0) {
+      showBanner('There are no questions to save.', 'warning');
+      return;
+    }
+
+    // Frontend validation
+    for (let i = 0; i < generatedQuestions.length; i++) {
+      const q = generatedQuestions[i];
+      if (!q.prompt || !q.prompt.trim()) {
+        showBanner(`Question ${i + 1} has an empty prompt.`, 'danger');
+        return;
+      }
+      const validOpts = q.options.filter(o => o.option_text && o.option_text.trim());
+      if (validOpts.length < 2) {
+        showBanner(`Question ${i + 1} must have at least 2 non-empty options.`, 'danger');
+        return;
+      }
+      const correctCount = validOpts.filter(o => o.is_correct).length;
+      if (correctCount === 0) {
+        showBanner(`Question ${i + 1} has no correct answer selected.`, 'danger');
+        return;
+      }
+      if ((q.question_type === 'single' || q.question_type === 'true_false') && correctCount !== 1) {
+        showBanner(`Question ${i + 1} must have exactly 1 correct answer.`, 'danger');
+        return;
+      }
+    }
+
+    const mode = document.getElementById('quizSaveMode').value;
+    const subject = document.getElementById('aiSubject').value.trim();
+    const chapter = document.getElementById('aiChapter').value.trim();
+
+    const payload = {
+      mode,
+      subject,
+      chapter,
+      questions: generatedQuestions
+    };
+
+    if (mode === 'existing_quiz') {
+      const targetId = document.getElementById('targetQuizId').value;
+      if (!targetId) {
+        showBanner('Please select an existing target quiz.', 'warning');
+        return;
+      }
+      payload.target_quiz_id = parseInt(targetId, 10);
+    } else {
+      const title = document.getElementById('quizTitle').value.trim();
+      if (!title || !subject) {
+        showBanner('Quiz Title and Subject are required to save a new quiz.', 'warning');
+        return;
+      }
+      payload.title = title;
+      payload.difficulty = document.getElementById('aiDifficulty').value;
+      payload.duration_minutes = parseInt(document.getElementById('quizDuration').value, 10) || 30;
+      payload.pass_marks = parseFloat(document.getElementById('quizPassMarks').value) || 0;
+      payload.publish_now = document.getElementById('publishNowCheck').checked;
+    }
+
+    const saveBtn = document.getElementById('btnSaveQuiz');
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span>Saving to Database...</span>';
+
+    try {
+      const resp = await fetch('/teacher/quiz/ai-save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (data.success) {
+        window.showToast(data.message, 'success');
+        setTimeout(() => {
+          window.location.href = data.redirect_url;
+        }, 700);
+      } else {
+        showBanner(data.message || 'Failed to save quiz.', 'danger');
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<span>Approve & Save Quiz</span>';
+      }
+    } catch (err) {
+      showBanner('Network error saving quiz to database.', 'danger');
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = '<span>Approve & Save Quiz</span>';
+    }
+  }
+
+  // Init if pre-selected quiz
+  if (document.getElementById('quizSaveMode').value === 'existing_quiz') {
+    syncSubjectChapterFromQuiz();
+  }
+</script>
+{% endblock %}

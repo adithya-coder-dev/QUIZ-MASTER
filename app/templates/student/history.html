@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}My Quiz History — Quiz Master{% endblock %}
+{% block page_heading %}Student Examination History & Progress{% endblock %}
+
+{% block content %}
+<div style="display:flex; flex-direction:column; gap: 24px;">
+
+  <div class="qm-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+      <div>
+        <h3 style="font-size: 18px; font-weight: 700;">Complete Assessment Records</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Persistent database verification of all your examination attempts</p>
+      </div>
+      <a href="{{ url_for('student.browse_quizzes') }}" class="btn btn-primary btn-sm">Take Another Quiz</a>
+    </div>
+
+    {% if results %}
+    <div class="qm-table-container">
+      <table class="qm-table">
+        <thead>
+          <tr>
+            <th>Quiz Title</th>
+            <th>Subject</th>
+            <th>Score</th>
+            <th>Percentage</th>
+            <th>Outcome</th>
+            <th>Time Taken</th>
+            <th>Date & Time</th>
+            <th style="text-align: right;">Official Documents</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in results %}
+          <tr>
+            <td style="font-weight: 600;">{{ r.quiz.title }}</td>
+            <td><span class="badge badge-primary">{{ r.quiz.subject }}</span></td>
+            <td><b>{{ r.score_obtained }}</b> / {{ r.maximum_score }}</td>
+            <td><b>{{ r.percentage }}%</b></td>
+            <td>
+              {% if r.is_passed %}
+                <span class="badge badge-success">Passed</span>
+              {% else %}
+                <span class="badge badge-danger">Failed</span>
+              {% endif %}
+            </td>
+            <td style="font-family: monospace; font-size: 12px;">{{ time_taken_map.get(r.id, '-') }}</td>
+            <td>{{ r.completed_at.strftime("%Y-%m-%d %H:%M UTC") }}</td>
+            <td style="text-align: right; display:flex; justify-content:flex-end; gap: 8px;">
+              <a href="{{ url_for('student.view_result', result_id=r.id) }}" class="btn btn-secondary btn-sm">
+                <span>Scorecard</span>
+              </a>
+              <a href="{{ url_for('student.download_result_pdf', result_id=r.id) }}" class="btn btn-secondary btn-sm" title="Download ReportLab Generated PDF">
+                <i data-lucide="file-text" style="width: 14px; height: 14px;"></i>
+                <span>PDF</span>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 48px 20px; color: var(--text-muted);">
+      <i data-lucide="history" style="width: 44px; height: 44px; opacity: 0.4; margin-bottom: 14px;"></i>
+      <h4 style="font-size: 16px; font-weight: 600;">No Examination History Yet</h4>
+      <p style="font-size: 13px; margin-top: 4px;">Completed examinations and official scorecards will be permanently logged here.</p>
+      <a href="{{ url_for('student.browse_quizzes') }}" class="btn btn-primary" style="margin-top: 18px;">
+        <span>Browse Available Quizzes</span>
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quiz.title }} — Quiz Master{% endblock %}
+{% block page_heading %}Examination Briefing{% endblock %}
+
+{% block content %}
+<div style="max-width: 840px; margin: 0 auto; display:flex; flex-direction:column; gap: 24px;">
+
+  <!-- Main Briefing Card -->
+  <div class="qm-card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 16px; margin-bottom: 16px;">
+      <div>
+        <div style="display:flex; gap: 8px; margin-bottom: 8px;">
+          <span class="badge badge-primary">{{ quiz.subject }}</span>
+          <span class="badge {% if quiz.difficulty == 'easy' %}badge-success{% elif quiz.difficulty == 'hard' %}badge-danger{% else %}badge-warning{% endif %}">
+            {{ quiz.difficulty|capitalize }}
+          </span>
+          {% if quiz.negative_marking %}
+            <span class="badge badge-danger">Negative Marking Active (-{{ quiz.negative_mark_rate * 100 }}%)</span>
+          {% endif %}
+        </div>
+        <h2 style="font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">{{ quiz.title }}</h2>
+      </div>
+      <div style="text-align: right; font-size: 13px; color: var(--text-muted);">
+        Author: <b style="color:var(--text-main);">{{ quiz.creator.full_name }}</b>
+      </div>
+    </div>
+
+    <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px;">
+      {{ quiz.description or 'Please review all rules, time limits, and instructions carefully before initiating your assessment session.' }}
+    </p>
+
+    <!-- Key Examination Specifications Grid -->
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 24px;">
+      <div style="background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 12px; border: 1px solid var(--border-subtle);">
+        <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Duration</div>
+        <div style="font-size: 18px; font-weight: 800; margin-top: 4px; display:flex; align-items:center; gap: 6px;">
+          <i data-lucide="clock" style="width: 18px; height: 18px; color: var(--accent-primary);"></i>
+          <span>{{ quiz.duration_minutes }} minutes</span>
+        </div>
+      </div>
+
+      <div style="background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 12px; border: 1px solid var(--border-subtle);">
+        <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Questions</div>
+        <div style="font-size: 18px; font-weight: 800; margin-top: 4px; display:flex; align-items:center; gap: 6px;">
+          <i data-lucide="list-checks" style="width: 18px; height: 18px; color: var(--accent-primary);"></i>
+          <span>{{ quiz.questions|length }} items</span>
+        </div>
+      </div>
+
+      <div style="background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 12px; border: 1px solid var(--border-subtle);">
+        <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Total Marks</div>
+        <div style="font-size: 18px; font-weight: 800; margin-top: 4px; display:flex; align-items:center; gap: 6px;">
+          <i data-lucide="award" style="width: 18px; height: 18px; color: var(--accent-primary);"></i>
+          <span>{{ quiz.total_marks }} pts</span>
+        </div>
+      </div>
+
+      <div style="background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 12px; border: 1px solid var(--border-subtle);">
+        <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Passing Mark</div>
+        <div style="font-size: 18px; font-weight: 800; margin-top: 4px; display:flex; align-items:center; gap: 6px;">
+          <i data-lucide="check-circle" style="width: 18px; height: 18px; color: var(--success);"></i>
+          <span>{{ quiz.pass_marks }} pts</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exam Guidelines -->
+    <div style="background-color: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; padding: 18px; margin-bottom: 24px; font-size: 13px; line-height: 1.6;">
+      <div style="font-weight: 700; color: #60a5fa; margin-bottom: 8px; display:flex; align-items:center; gap: 6px;">
+        <i data-lucide="shield-alert" style="width: 16px; height: 16px;"></i>
+        <span>Examination Integrity & Engine Guidelines</span>
+      </div>
+      <ul style="padding-left: 18px; color: var(--text-main); display:flex; flex-direction:column; gap: 4px;">
+        <li><b>Server-Side Timer:</b> Your countdown is governed strictly by server timestamps. Refreshing the browser will <i>not</i> grant additional time.</li>
+        <li><b>Automatic State Persistence:</b> All answers are saved to the server as soon as an option is selected.</li>
+        <li><b>Automatic Submission:</b> When the allotted timer reaches zero, the examination auto-submits and evaluates immediately.</li>
+        <li><b>Single Submission:</b> Once submitted or timed out, the examination attempt is permanently finalized.</li>
+      </ul>
+    </div>
+
+    <!-- Start / Resume Button or Completed Status -->
+    <div style="display:flex; justify-content:space-between; align-items:center; padding-top: 18px; border-top: 1px solid var(--border-subtle); flex-wrap:wrap; gap: 14px;">
+      <a href="{{ url_for('student.browse_quizzes') }}" class="btn btn-secondary">
+        <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+        <span>Back to Catalog</span>
+      </a>
+
+      {% if previous_result %}
+        <div style="display:flex; align-items:center; gap: 12px;">
+          <span style="font-size: 13px; color: var(--text-muted);">
+            Previous Attempt: <b style="color:var(--text-main);">{{ previous_result.score_obtained }}/{{ previous_result.maximum_score }} ({{ previous_result.percentage }}%)</b>
+          </span>
+          <a href="{{ url_for('student.view_result', result_id=previous_result.id) }}" class="btn btn-secondary">
+            <span>View My Scorecard</span>
+            <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
+          </a>
+        </div>
+      {% elif active_attempt %}
+        <a href="{{ url_for('student.take_quiz', quiz_id=quiz.id) }}" class="btn btn-primary" style="background-color: #ef4444; border-color: #dc2626;">
+          <i data-lucide="play" style="width: 16px; height: 16px;"></i>
+          <span>Resume In-Progress Exam</span>
+        </a>
+      {% else %}
+        <a href="{{ url_for('student.take_quiz', quiz_id=quiz.id) }}" class="btn btn-primary" style="padding: 12px 28px; font-size: 15px;">
+          <i data-lucide="check-square" style="width: 18px; height: 18px;"></i>
+          <span>Begin Examination Now</span>
+        </a>
+      {% endif %}
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

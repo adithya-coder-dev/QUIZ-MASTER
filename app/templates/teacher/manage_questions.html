@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+
+{% block title %}Questions: {{ quiz.title }} — Quiz Master{% endblock %}
+{% block page_heading %}Question Authoring & Bank{% endblock %}
+
+{% block content %}
+<div style="max-width: 1100px; margin: 0 auto; display:flex; flex-direction:column; gap: 24px;">
+
+  <!-- Header Banner -->
+  <div class="qm-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px;">
+    <div>
+      <div style="display:flex; align-items:center; gap: 8px;">
+        <span class="badge badge-primary">{{ quiz.subject }}</span>
+        <span class="badge {% if quiz.is_published %}badge-success{% else %}badge-warning{% endif %}">
+          {{ 'Published' if quiz.is_published else 'Draft Mode' }}
+        </span>
+      </div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-top: 4px;">{{ quiz.title }}</h2>
+      <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+        <b>{{ quiz.questions|length }}</b> items • Total Marks: <b>{{ quiz.total_marks }} pts</b> • Duration: <b>{{ quiz.duration_minutes }}m</b>
+      </div>
+    </div>
+
+    <div style="display:flex; gap: 10px; flex-wrap:wrap;">
+      <a href="{{ url_for('teacher.ai_generate_quiz', quiz_id=quiz.id) }}" class="btn btn-success" style="background-color: var(--success); color: #ffffff; border-color: var(--success);" title="Generate questions with Gemini from Topic or PDF">
+        <i data-lucide="sparkles" style="width: 16px; height: 16px;"></i>
+        <span>AI Generate Questions</span>
+      </a>
+
+      <button type="button" onclick="document.getElementById('importBankModal').style.display='flex';" class="btn btn-secondary">
+        <i data-lucide="database" style="width: 16px; height: 16px;"></i>
+        <span>Import from Bank</span>
+      </button>
+
+      <button onclick="document.getElementById('addQuestionDrawer').scrollIntoView({behavior: 'smooth'})" class="btn btn-primary">
+        <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+        <span>Add Question Manually</span>
+      </button>
+
+      {% if not quiz.is_published %}
+      <form method="POST" action="{{ url_for('teacher.toggle_publish', quiz_id=quiz.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-success" {% if quiz.questions|length == 0 %}disabled title="Add at least 1 question to publish"{% endif %}>
+          <i data-lucide="globe" style="width: 16px; height: 16px;"></i>
+          <span>Publish Quiz</span>
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Existing Questions List -->
+  <div class="qm-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+      <div>
+        <h3 style="font-size: 18px; font-weight: 700;">Question Inventory ({{ quiz.questions|length }})</h3>
+        <p style="font-size: 13px; color: var(--text-muted);">Configured examination items and answer keys</p>
+      </div>
+    </div>
+
+    {% if quiz.questions %}
+    <div style="display:flex; flex-direction:column; gap: 16px;">
+      {% for q in quiz.questions %}
+      <div style="background-color: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 18px;">
+        
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 12px; margin-bottom: 12px;">
+          <div style="display:flex; align-items:flex-start; gap: 10px;">
+            <div style="width: 28px; height: 28px; border-radius: 8px; background-color: var(--accent-primary); color:white; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink: 0;">
+              {{ loop.index }}
+            </div>
+            <div>
+              <h4 style="font-size: 15px; font-weight: 700; color: var(--text-main); line-height: 1.4;">{{ q.prompt }}</h4>
+              {% if q.description %}
+              <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">{{ q.description }}</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap: 8px; flex-shrink: 0;">
+            <span class="badge badge-primary">+{{ q.marks }} mark</span>
+            <span class="badge {% if q.difficulty == 'easy' %}badge-success{% elif q.difficulty == 'hard' %}badge-danger{% else %}badge-warning{% endif %}">
+              {{ q.difficulty|capitalize }}
+            </span>
+
+            <!-- Duplicate Button -->
+            <form method="POST" action="{{ url_for('teacher.duplicate_question', question_id=q.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-secondary btn-sm" title="Duplicate Question">
+                <i data-lucide="copy" style="width: 13px; height: 13px;"></i>
+              </button>
+            </form>
+
+            <!-- Delete Button -->
+            <form method="POST" action="{{ url_for('teacher.delete_question', question_id=q.id) }}" onsubmit="return confirm('Delete this question?');" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-danger btn-sm" title="Delete Question">
+                <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Options list -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-bottom: 12px;">
+          {% for opt in q.options %}
+          <div style="padding: 10px 14px; border-radius: 8px; font-size: 13px; display:flex; align-items:center; gap: 8px;
+            {% if opt.is_correct %}
+              background-color: rgba(16, 185, 129, 0.12); border: 1px solid var(--success); color: var(--text-main); font-weight: 600;
+            {% else %}
+              background-color: var(--bg-main); border: 1px solid var(--border-subtle); color: var(--text-muted);
+            {% endif %}">
+            
+            <i data-lucide="{% if opt.is_correct %}check-circle-2{% else %}circle{% endif %}" style="width: 14px; height: 14px; color: {% if opt.is_correct %}var(--success){% else %}var(--text-muted){% endif %};"></i>
+            <span>{{ opt.option_text }}</span>
+            {% if opt.is_correct %}
+              <span class="badge badge-success" style="font-size: 10px; margin-left:auto;">Correct Answer</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Explanation snippet -->
+        {% if q.explanation %}
+        <div style="font-size: 12px; color: var(--text-muted); background-color: var(--bg-main); padding: 8px 12px; border-radius: 6px; border-left: 2px solid var(--accent-primary);">
+          <span style="font-weight: 600; color: #60a5fa;">Explanation:</span> {{ q.explanation }}
+        </div>
+        {% endif %}
+
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 48px 20px; color: var(--text-muted);">
+      <i data-lucide="help-circle" style="width: 44px; height: 44px; opacity: 0.4; margin-bottom: 12px;"></i>
+      <h4 style="font-size: 16px; font-weight: 600;">No Questions Added Yet</h4>
+      <p style="font-size: 13px; margin-top: 4px;">Use the form below or generate questions instantly with Google Gemini AI.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Add Question Form Anchor -->
+  <div class="qm-card" id="addQuestionDrawer">
+    <div style="margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border-subtle);">
+      <h3 style="font-size: 18px; font-weight: 700; display:flex; align-items:center; gap: 8px;">
+        <i data-lucide="plus-circle" style="width: 18px; height: 18px; color: var(--accent-primary);"></i>
+        <span>Add Question to Quiz</span>
+      </h3>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Support for Single Choice, Multiple Choice, and True/False questions</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('teacher.add_question', quiz_id=quiz.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label" for="prompt">Question Prompt *</label>
+        <textarea name="prompt" id="prompt" rows="2" class="form-control" placeholder="What is the primary function of..." required></textarea>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 16px;">
+        <div class="form-group">
+          <label class="form-label" for="question_type">Question Type</label>
+          <select name="question_type" id="question_type" class="form-control" onchange="handleQuestionTypeSwitch(this.value)">
+            <option value="single">Single Correct Answer (MCQ)</option>
+            <option value="multiple">Multiple Correct Answers (Select All)</option>
+            <option value="true_false">True / False</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="marks">Question Marks *</label>
+          <input type="number" name="marks" id="marks" class="form-control" value="1.0" step="0.5" min="0.5" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="q_difficulty">Difficulty</label>
+          <select name="difficulty" id="q_difficulty" class="form-control">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Multiple Choice Options Area -->
+      <div id="mcqOptionsArea" style="background-color: var(--bg-surface-elevated); padding: 18px; border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border-subtle);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+          <h4 style="font-size: 13px; font-weight: 700; text-transform:uppercase; color: var(--text-muted);">
+            Answer Options (Check radio/box next to correct answer)
+          </h4>
+          <button type="button" onclick="addNewOptionRow()" class="btn btn-secondary btn-sm" style="font-size: 11px;">
+            <i data-lucide="plus" style="width: 12px; height: 12px;"></i>
+            <span>Add Choice</span>
+          </button>
+        </div>
+
+        <div id="optionsList" style="display:flex; flex-direction:column; gap: 10px;">
+          
+          <div class="option-row" style="display:flex; align-items:center; gap: 10px;">
+            <input type="radio" name="is_correct[]" value="0" checked style="accent-color: var(--accent-primary);">
+            <input type="text" name="option_text[]" class="form-control" placeholder="Option A (Correct)" required>
+          </div>
+
+          <div class="option-row" style="display:flex; align-items:center; gap: 10px;">
+            <input type="radio" name="is_correct[]" value="1" style="accent-color: var(--accent-primary);">
+            <input type="text" name="option_text[]" class="form-control" placeholder="Option B" required>
+          </div>
+
+          <div class="option-row" style="display:flex; align-items:center; gap: 10px;">
+            <input type="radio" name="is_correct[]" value="2" style="accent-color: var(--accent-primary);">
+            <input type="text" name="option_text[]" class="form-control" placeholder="Option C">
+          </div>
+
+          <div class="option-row" style="display:flex; align-items:center; gap: 10px;">
+            <input type="radio" name="is_correct[]" value="3" style="accent-color: var(--accent-primary);">
+            <input type="text" name="option_text[]" class="form-control" placeholder="Option D">
+          </div>
+
+        </div>
+      </div>
+
+      <!-- True/False Area (hidden by default) -->
+      <div id="tfOptionsArea" style="display:none; background-color: var(--bg-surface-elevated); padding: 18px; border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border-subtle);">
+        <h4 style="font-size: 13px; font-weight: 700; margin-bottom: 12px;">Correct Statement Evaluation:</h4>
+        <div style="display:flex; gap: 20px;">
+          <label style="display:flex; align-items:center; gap: 8px; cursor:pointer;">
+            <input type="radio" name="tf_answer" value="true" checked style="accent-color: var(--accent-primary);">
+            <span>True</span>
+          </label>
+          <label style="display:flex; align-items:center; gap: 8px; cursor:pointer;">
+            <input type="radio" name="tf_answer" value="false" style="accent-color: var(--accent-primary);">
+            <span>False</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="explanation">Pedagogical Explanation & Concept Solution</label>
+        <textarea name="explanation" id="explanation" rows="2" class="form-control" placeholder="Explain why the answer is correct and address common misconceptions..."></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
+        <button type="submit" class="btn btn-primary" style="padding: 10px 24px;">
+          <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+          <span>Save Question to Quiz</span>
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+</div>
+
+<!-- Import from Question Bank Modal -->
+<div id="importBankModal" class="modal-backdrop" style="display:none;">
+  <div class="qm-card" style="max-width: 680px; width: 100%; max-height: 85vh; overflow-y: auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+      <h3 style="font-size: 17px; font-weight: 700;">Reuse Questions from Question Bank</h3>
+      <button onclick="document.getElementById('importBankModal').style.display='none';" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">✕</button>
+    </div>
+
+    {% if question_banks %}
+    <form method="POST" action="{{ url_for('teacher.import_bank_questions_to_quiz', quiz_id=quiz.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="display:flex; flex-direction:column; gap: 14px; margin-bottom: 18px;">
+        {% for b in question_banks %}
+        <div style="background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 10px; border: 1px solid var(--border-subtle);">
+          <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">{{ b.name }} <span class="badge badge-primary">{{ b.subject }}</span></div>
+          {% if b.questions %}
+          <div style="display:flex; flex-direction:column; gap: 6px; max-height: 180px; overflow-y: auto;">
+            {% for bq in b.questions %}
+            <label style="display:flex; align-items:flex-start; gap: 8px; font-size: 13px; cursor:pointer; padding: 6px; border-radius: 6px; background-color: var(--bg-main);">
+              <input type="checkbox" name="question_ids[]" value="{{ bq.id }}" style="margin-top: 3px; accent-color: var(--success);">
+              <span>{{ bq.prompt }} {% if bq.chapter %}<span style="color:var(--text-muted); font-size:11px;">({{ bq.chapter }})</span>{% endif %}</span>
+            </label>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div style="font-size: 12px; color: var(--text-muted);">No questions in this bank yet.</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="document.getElementById('importBankModal').style.display='none';" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Selected Questions</button>
+      </div>
+    </form>
+    {% else %}
+    <p style="font-size: 13px; color: var(--text-muted);">You have no Question Banks yet. Create one in the Question Bank section first.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function handleQuestionTypeSwitch(type) {
+    const mcqArea = document.getElementById('mcqOptionsArea');
+    const tfArea = document.getElementById('tfOptionsArea');
+    const radioInputs = document.querySelectorAll('#optionsList input[name="is_correct[]"]');
+
+    if (type === 'true_false') {
+      mcqArea.style.display = 'none';
+      tfArea.style.display = 'block';
+    } else if (type === 'multiple') {
+      mcqArea.style.display = 'block';
+      tfArea.style.display = 'none';
+      radioInputs.forEach(input => { input.type = 'checkbox'; });
+    } else {
+      mcqArea.style.display = 'block';
+      tfArea.style.display = 'none';
+      radioInputs.forEach(input => { input.type = 'radio'; });
+    }
+  }
+
+  function addNewOptionRow() {
+    const list = document.getElementById('optionsList');
+    const count = list.children.length;
+    const isMultiple = document.getElementById('question_type').value === 'multiple';
+
+    const row = document.createElement('div');
+    row.className = 'option-row';
+    row.style.display = 'flex';
+    row.style.alignItems = 'center';
+    row.style.gap = '10px';
+
+    row.innerHTML = `
+      <input type="${isMultiple ? 'checkbox' : 'radio'}" name="is_correct[]" value="${count}" style="accent-color: var(--accent-primary);">
+      <input type="text" name="option_text[]" class="form-control" placeholder="Option ${String.fromCharCode(65 + count)}">
+      <button type="button" onclick="this.parentElement.remove()" class="btn btn-secondary btn-sm" style="padding: 6px 10px;">✕</button>
+    `;
+    list.appendChild(row);
+  }
+</script>
+{% endblock %}

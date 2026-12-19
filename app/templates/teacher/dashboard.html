@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}Instructor Dashboard — Quiz Master{% endblock %}
+{% block page_heading %}Instructor Analytics & Dashboard{% endblock %}
+
+{% block content %}
+<div style="display:flex; flex-direction:column; gap: 28px;">
+
+  <!-- Quick Action & Greeting Banner -->
+  <div class="qm-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px;">
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800;">Instructor Workspace</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Design quizzes, run real-time assessments, and monitor cohort score analytics</p>
+    </div>
+    <div style="display:flex; gap: 10px;">
+      <a href="{{ url_for('teacher.create_quiz') }}" class="btn btn-primary">
+        <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+        <span>Create New Quiz</span>
+      </a>
+      <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="btn btn-secondary" style="border-color: rgba(16, 185, 129, 0.45); color: #34d399;">
+        <i data-lucide="sparkles" style="width: 16px; height: 16px;"></i>
+        <span>Generate AI Quiz</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Real Metric Cards -->
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+    <div class="metric-card">
+      <div class="metric-label">Total Quizzes</div>
+      <div class="metric-number">{{ total_quizzes }}</div>
+      <div style="font-size: 12px; color: var(--text-muted);">{{ published_quizzes }} active, {{ draft_quizzes }} draft</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">Student Submissions</div>
+      <div class="metric-number" style="color: var(--accent-primary);">{{ total_attempts }}</div>
+      <div style="font-size: 12px; color: var(--text-muted);">Evaluated in persistent database</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">Cohort Average</div>
+      <div class="metric-number" style="color: var(--success);">{{ avg_score }}%</div>
+      <div style="font-size: 12px; color: var(--text-muted);">Overall grade performance</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">Participating Students</div>
+      <div class="metric-number">{{ distinct_students }}</div>
+      <div style="font-size: 12px; color: var(--text-muted);">Unique examinees</div>
+    </div>
+  </div>
+
+  <!-- Analytics Chart & Recent Quizzes Grid -->
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px;">
+    
+    <!-- Real Chart.js Performance Distribution -->
+    <div class="qm-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+        <div>
+          <h3 style="font-size: 16px; font-weight: 700;">Student Score Distribution</h3>
+          <p style="font-size: 12px; color: var(--text-muted);">Real submissions categorized by mastery grade bands</p>
+        </div>
+        <span class="badge badge-primary">Chart.js</span>
+      </div>
+
+      <div style="height: 250px; position:relative;">
+        <canvas id="scoreDistributionChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Active Created Quizzes List -->
+    <div class="qm-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+        <div>
+          <h3 style="font-size: 16px; font-weight: 700;">Your Created Quizzes</h3>
+          <p style="font-size: 12px; color: var(--text-muted);">Manage configurations, questions, and publication state</p>
+        </div>
+        <a href="{{ url_for('teacher.list_quizzes') }}" class="btn btn-secondary btn-sm">View All</a>
+      </div>
+
+      {% if quiz_summaries %}
+      <div style="display:flex; flex-direction:column; gap: 10px;">
+        {% for item in quiz_summaries %}
+        {% set q = item.quiz %}
+        <div style="background-color: var(--bg-surface-elevated); padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center; gap: 12px;">
+          <div>
+            <div style="font-size: 14px; font-weight: 700;">{{ q.title }}</div>
+            <div style="font-size: 12px; color: var(--text-muted); display:flex; gap: 8px; flex-wrap:wrap; margin-top: 2px;">
+              <span>{{ q.subject }}</span>
+              {% if q.chapter %}<span>• {{ q.chapter }}</span>{% endif %}
+              <span>• {{ q.questions|length }} questions</span>
+              <span>• {{ item.attempts }} attempts ({{ item.avg_score }}% avg)</span>
+              <span>•</span>
+              <span style="color: {% if q.is_published %}var(--success){% else %}var(--warning){% endif %}; font-weight: 600;">
+                {{ 'Published' if q.is_published else 'Draft' }}
+              </span>
+            </div>
+          </div>
+          <div style="display:flex; gap: 6px; flex-shrink:0;">
+            <a href="{{ url_for('teacher.manage_questions', quiz_id=q.id) }}" class="btn btn-secondary btn-sm" title="Questions">
+              <i data-lucide="edit-3" style="width: 13px; height: 13px;"></i>
+            </a>
+            <a href="{{ url_for('teacher.quiz_results', quiz_id=q.id) }}" class="btn btn-secondary btn-sm" title="Results">
+              <i data-lucide="bar-chart-2" style="width: 13px; height: 13px;"></i>
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="text-align: center; padding: 40px 10px; color: var(--text-muted); font-size: 13px;">
+        No quizzes created yet. Click "+ Create New Quiz" to author your first assessment!
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Subject Statistics & Top Students Grid -->
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 24px;">
+    <div class="qm-card">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Subject-Wise Performance</h3>
+      {% if subject_stats %}
+      <div style="display:flex; flex-direction:column; gap: 10px;">
+        {% for s in subject_stats %}
+        <div style="background-color: var(--bg-surface-elevated); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size: 14px; font-weight: 700;">{{ s.subject }}</div>
+            <div style="font-size: 12px; color: var(--text-muted);">{{ s.quizzes }} quizzes • {{ s.attempts }} attempts</div>
+          </div>
+          <span class="badge {% if s.avg_score >= 70 %}badge-success{% elif s.avg_score >= 50 %}badge-warning{% else %}badge-danger{% endif %}">{{ s.avg_score }}% Avg</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="font-size: 13px; color: var(--text-muted);">No subject statistics available yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="qm-card">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Top-Performing Students</h3>
+      {% if top_students %}
+      <div style="display:flex; flex-direction:column; gap: 10px;">
+        {% for st in top_students %}
+        <div style="background-color: var(--bg-surface-elevated); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size: 14px; font-weight: 700;">{{ st.name }}</div>
+            <div style="font-size: 12px; color: var(--text-muted);">@{{ st.username }} • {{ st.attempts }} attempts</div>
+          </div>
+          <span class="badge badge-success">{{ st.avg_score }}%</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="font-size: 13px; color: var(--text-muted);">No student attempts recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Gemini AI Usage Monitoring -->
+  <div class="qm-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 10px; margin-bottom: 16px;">
+      <div>
+        <h3 style="font-size: 16px; font-weight: 700;">AI Generation Usage &amp; Token Monitor</h3>
+        <p style="font-size: 12px; color: var(--text-muted);">Local telemetry for Gemini API calls, cache efficiency, and estimated vs. provider-reported tokens</p>
+      </div>
+      <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="btn btn-secondary btn-sm">Open Generator</a>
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
+      <div style="background-color: var(--bg-surface-elevated); padding: 12px; border-radius: 10px;">
+        <div style="font-size: 11px; color: var(--text-muted);">Total Requests</div>
+        <div style="font-size: 20px; font-weight: 800;">{{ ai_usage.total_requests }}</div>
+      </div>
+      <div style="background-color: var(--bg-surface-elevated); padding: 12px; border-radius: 10px;">
+        <div style="font-size: 11px; color: var(--text-muted);">Successful / Failed</div>
+        <div style="font-size: 20px; font-weight: 800;"><span style="color:var(--success);">{{ ai_usage.successful }}</span> / <span style="color:var(--danger);">{{ ai_usage.failed }}</span></div>
+      </div>
+      <div style="background-color: var(--bg-surface-elevated); padding: 12px; border-radius: 10px;">
+        <div style="font-size: 11px; color: var(--text-muted);">Cached Responses</div>
+        <div style="font-size: 20px; font-weight: 800; color: var(--accent-primary);">{{ ai_usage.cached }}</div>
+      </div>
+      <div style="background-color: var(--bg-surface-elevated); padding: 12px; border-radius: 10px;">
+        <div style="font-size: 11px; color: var(--text-muted);">Estimated Tokens (In / Out)</div>
+        <div style="font-size: 15px; font-weight: 700; margin-top: 4px;">{{ ai_usage.est_input_tokens }} / {{ ai_usage.est_output_tokens }}</div>
+      </div>
+      <div style="background-color: var(--bg-surface-elevated); padding: 12px; border-radius: 10px;">
+        <div style="font-size: 11px; color: var(--text-muted);">Provider-Reported (In / Out)</div>
+        <div style="font-size: 15px; font-weight: 700; margin-top: 4px;">{{ ai_usage.provider_input_tokens }} / {{ ai_usage.provider_output_tokens }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Submissions Table -->
+  <div class="qm-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+      <div>
+        <h3 style="font-size: 16px; font-weight: 700;">Recent Student Submissions</h3>
+        <p style="font-size: 12px; color: var(--text-muted);">Incoming verified attempts across all your published quizzes</p>
+      </div>
+    </div>
+
+    {% if recent_submissions %}
+    <div class="qm-table-container">
+      <table class="qm-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Quiz</th>
+            <th>Score</th>
+            <th>Percentage</th>
+            <th>Pass Status</th>
+            <th>Date UTC</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent_submissions %}
+          <tr>
+            <td style="font-weight: 600;">{{ r.student.full_name }} ({{ r.student.username }})</td>
+            <td>{{ r.quiz.title }}</td>
+            <td><b>{{ r.score_obtained }}</b> / {{ r.maximum_score }}</td>
+            <td><b>{{ r.percentage }}%</b></td>
+            <td>
+              {% if r.is_passed %}
+                <span class="badge badge-success">Passed</span>
+              {% else %}
+                <span class="badge badge-danger">Failed</span>
+              {% endif %}
+            </td>
+            <td>{{ r.completed_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            <td style="text-align: right;">
+              <a href="{{ url_for('student.download_result_pdf', result_id=r.id) }}" class="btn btn-secondary btn-sm" title="Download Official PDF">
+                <i data-lucide="file-text" style="width: 13px; height: 13px;"></i>
+                <span>PDF</span>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 30px 10px; color: var(--text-muted); font-size: 13px;">
+      No submissions recorded yet. Once students begin your published quizzes, their results will appear here live.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Real Chart.js Rendering
+  const gradeData = {{ grade_distribution|tojson }};
+  const ctx = document.getElementById('scoreDistributionChart').getContext('2d');
+  
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: Object.keys(gradeData),
+      datasets: [{
+        label: 'Number of Submissions',
+        data: Object.values(gradeData),
+        backgroundColor: [
+          'rgba(239, 68, 68, 0.65)',
+          'rgba(245, 158, 11, 0.65)',
+          'rgba(59, 130, 246, 0.65)',
+          'rgba(16, 185, 129, 0.65)'
+        ],
+        borderColor: [
+          '#ef4444',
+          '#f59e0b',
+          '#3b82f6',
+          '#10b981'
+        ],
+        borderWidth: 1.5,
+        borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { stepSize: 1, color: '#94a3b8' },
+          grid: { color: 'rgba(255, 255, 255, 0.05)' }
+        },
+        x: {
+          ticks: { color: '#94a3b8' },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+</script>
+{% endblock %}

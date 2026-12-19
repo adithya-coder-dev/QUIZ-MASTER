@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Trail — Quiz Master{% endblock %}
+{% block page_heading %}Security & Audit Event Logs{% endblock %}
+
+{% block content %}
+<div style="display:flex; flex-direction:column; gap: 24px;">
+
+  <div class="qm-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+      <div>
+        <h3 style="font-size: 18px; font-weight: 700;">Immutable Security Audit Trail</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Records user authentication, quiz creation, state transitions, and administrative operations</p>
+      </div>
+      <span class="badge badge-primary">{{ logs|length }} Events Logged</span>
+    </div>
+
+    {% if logs %}
+    <div class="qm-table-container">
+      <table class="qm-table">
+        <thead>
+          <tr>
+            <th>Timestamp UTC</th>
+            <th>Action</th>
+            <th>Target Resource</th>
+            <th>Responsible User</th>
+            <th>IP Address</th>
+            <th>Operation Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td style="font-family: monospace; font-size: 11px; color: var(--text-muted);">
+              {{ log.created_at.strftime("%Y-%m-%d %H:%M:%S") }}
+            </td>
+            <td>
+              <span class="badge {% if 'failure' in log.action or 'deleted' in log.action %}badge-danger{% elif 'success' in log.action or 'created' in log.action %}badge-success{% else %}badge-primary{% endif %}">
+                {{ log.action }}
+              </span>
+            </td>
+            <td><b>{{ log.resource_type }}</b> {% if log.resource_id %}#{{ log.resource_id }}{% endif %}</td>
+            <td>
+              {% if log.user %}
+                {{ log.user.username }} ({{ log.user.role.name }})
+              {% else %}
+                <span style="color: var(--text-muted); font-style: italic;">Anonymous / System</span>
+              {% endif %}
+            </td>
+            <td style="font-family: monospace; font-size: 11px;">{{ log.ip_address or '127.0.0.1' }}</td>
+            <td style="color: var(--text-main); font-size: 12px;">{{ log.details or '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px 10px; color: var(--text-muted); font-size: 13px;">
+      No audit records found.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

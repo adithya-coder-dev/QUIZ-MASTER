@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}500 — Server Error — Quiz Master{% endblock %}
+{% block page_heading %}Internal Server Error{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 60px auto; text-align: center;">
+  <div class="qm-card">
+    <div style="width: 56px; height: 56px; border-radius: 16px; background-color: rgba(239, 68, 68, 0.15); color: #f87171; display:inline-flex; align-items:center; justify-content:center; margin-bottom: 16px;">
+      <i data-lucide="server-crash" style="width: 28px; height: 28px;"></i>
+    </div>
+    <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 8px;">500 — Internal Server Error</h2>
+    <p style="font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 24px;">
+      The assessment engine encountered an unexpected runtime exception. An audit event has been recorded.
+    </p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">
+      <i data-lucide="refresh-cw" style="width: 16px; height: 16px;"></i>
+      <span>Reload Home</span>
+    </a>
+  </div>
+</div>
+{% endblock %}

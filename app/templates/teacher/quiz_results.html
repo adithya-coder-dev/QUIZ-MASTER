@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Results: {{ quiz.title }} — Quiz Master{% endblock %}
+{% block page_heading %}Cohort Examination Results & Analytics{% endblock %}
+
+{% block content %}
+<div style="max-width: 1100px; margin: 0 auto; display:flex; flex-direction:column; gap: 24px;">
+
+  <!-- Header Banner & CSV Export -->
+  <div class="qm-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px;">
+    <div>
+      <div style="display:flex; align-items:center; gap: 8px;">
+        <span class="badge badge-primary">{{ quiz.subject }}</span>
+        <span class="badge {% if quiz.is_published %}badge-success{% else %}badge-warning{% endif %}">
+          {{ 'Published' if quiz.is_published else 'Draft' }}
+        </span>
+      </div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-top: 4px;">{{ quiz.title }} — Submissions</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+        {{ total_submissions }} verified student submissions recorded in database
+      </p>
+    </div>
+
+    <div style="display:flex; gap: 10px; flex-wrap:wrap;">
+      <a href="{{ url_for('teacher.export_results_csv', quiz_id=quiz.id) }}" class="btn btn-primary" style="background-color: var(--success); border-color: var(--success);">
+        <i data-lucide="file-spreadsheet" style="width: 16px; height: 16px;"></i>
+        <span>Export Results as CSV</span>
+      </a>
+      <a href="{{ url_for('teacher.manage_questions', quiz_id=quiz.id) }}" class="btn btn-secondary">
+        <i data-lucide="edit" style="width: 14px; height: 14px;"></i>
+        <span>Questions</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Question-Wise Difficulty Analysis -->
+  {% if question_stats %}
+  <div class="qm-card">
+    <div style="margin-bottom: 16px;">
+      <h3 style="font-size: 17px; font-weight: 700; display:flex; align-items:center; gap: 8px;">
+        <i data-lucide="crosshair" style="width: 18px; height: 18px; color: var(--accent-primary);"></i>
+        <span>Question-Wise Difficulty & Error Analysis</span>
+      </h3>
+      <p style="font-size: 13px; color: var(--text-muted);">Identify challenging questions where student error rate is elevated</p>
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px;">
+      {% for q_stat in question_stats %}
+      <div style="background-color: var(--bg-surface-elevated); padding: 14px 18px; border-radius: 12px; border: 1px solid {% if q_stat.is_difficult %}rgba(239, 68, 68, 0.4){% else %}var(--border-subtle){% endif %};">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 8px; margin-bottom: 8px;">
+          <span style="font-size: 12px; font-weight: 700; color: var(--text-muted);">Question {{ loop.index }}</span>
+          {% if q_stat.is_difficult %}
+            <span class="badge badge-danger">High Error Rate (&lt;50% Pass)</span>
+          {% else %}
+            <span class="badge badge-success">{{ q_stat.pass_rate }}% Pass Rate</span>
+          {% endif %}
+        </div>
+        <div style="font-size: 13px; font-weight: 600; color: var(--text-main); margin-bottom: 10px; line-height: 1.4;">
+          {{ q_stat.question.prompt[:90] }}{% if q_stat.question.prompt|length > 90 %}...{% endif %}
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border-subtle); padding-top: 8px;">
+          <span>Attempts: <b>{{ q_stat.total_answers }}</b></span>
+          <span style="color: var(--success);">Correct: <b>{{ q_stat.correct_count }}</b></span>
+          <span style="color: var(--danger);">Incorrect: <b>{{ q_stat.incorrect_count }}</b></span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Student Submissions Table -->
+  <div class="qm-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px;">
+      <div>
+        <h3 style="font-size: 17px; font-weight: 700;">Student Scorecards</h3>
+        <p style="font-size: 13px; color: var(--text-muted);">Individual student attempts, percentage grades, and generated PDF scorecards</p>
+      </div>
+    </div>
+
+    {% if results %}
+    <div class="qm-table-container">
+      <table class="qm-table">
+        <thead>
+          <tr>
+            <th>Student Name</th>
+            <th>Email</th>
+            <th>Score</th>
+            <th>Percentage</th>
+            <th>Status</th>
+            <th>Answered</th>
+            <th>Submission Date</th>
+            <th style="text-align: right;">Official PDF</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in results %}
+          <tr>
+            <td style="font-weight: 700;">{{ r.student.full_name }}</td>
+            <td style="color: var(--text-muted);">{{ r.student.email }}</td>
+            <td><b>{{ r.score_obtained }}</b> / {{ r.maximum_score }}</td>
+            <td><b>{{ r.percentage }}%</b></td>
+            <td>
+              {% if r.is_passed %}
+                <span class="badge badge-success">Passed</span>
+              {% else %}
+                <span class="badge badge-danger">Failed</span>
+              {% endif %}
+            </td>
+            <td>{{ r.answered_questions }} / {{ r.total_questions }}</td>
+            <td>{{ r.completed_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            <td style="text-align: right;">
+              <a href="{{ url_for('student.download_result_pdf', result_id=r.id) }}" class="btn btn-secondary btn-sm" title="Download ReportLab PDF Scorecard">
+                <i data-lucide="file-down" style="width: 14px; height: 14px;"></i>
+                <span>PDF</span>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px 10px; color: var(--text-muted); font-size: 13px;">
+      No student submissions recorded for this quiz yet.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

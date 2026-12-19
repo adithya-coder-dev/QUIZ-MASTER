@@ -1,0 +1,481 @@
+{% extends "base.html" %}
+
+{% block title %}Examination: {{ quiz.title }} — Quiz Master{% endblock %}
+{% block page_heading %}Live Examination Session{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto; display:flex; flex-direction:column; gap: 20px;">
+
+  <!-- Exam Header Bar: Title, Subject, Live Countdown Timer, Submit Action -->
+  <div class="qm-card" style="padding: 16px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px; border-color: rgba(59, 130, 246, 0.3);">
+    <div>
+      <div style="display:flex; align-items:center; gap: 8px;">
+        <span class="badge badge-primary">{{ quiz.subject }}</span>
+        {% if quiz.negative_marking %}
+        <span class="badge badge-danger">Neg. Marking: -{{ quiz.negative_mark_rate * 100 }}%</span>
+        {% endif %}
+      </div>
+      <h2 style="font-size: 18px; font-weight: 800; margin-top: 4px;">{{ quiz.title }}</h2>
+    </div>
+
+    <div style="display:flex; align-items:center; gap: 20px;">
+      <!-- Server Clock Indicator -->
+      <div style="display:flex; align-items:center; gap: 8px; background-color: var(--bg-surface-elevated); padding: 8px 16px; border-radius: 12px; border: 1px solid var(--border-subtle);">
+        <i data-lucide="timer" id="timerIcon" style="width: 20px; height: 20px; color: #f87171;" class="animate-pulse"></i>
+        <div>
+          <div style="font-size: 10px; color: var(--text-muted); text-transform:uppercase; font-weight:600;">Time Remaining</div>
+          <div id="countdownTimer" style="font-size: 18px; font-weight: 800; font-family: monospace; color: #f87171;">
+            Calculating...
+          </div>
+        </div>
+      </div>
+
+      <!-- Final Submit Button -->
+      <button onclick="promptSubmitConfirmation()" class="btn btn-primary" style="background-color: var(--success); border-color: var(--success); padding: 10px 20px;">
+        <i data-lucide="send" style="width: 16px; height: 16px;"></i>
+        <span>Finish & Submit</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Workspace Grid: Question Canvas (Left 8 cols) & Palette (Right 4 cols) -->
+  <div style="display:grid; grid-template-columns: 1fr 320px; gap: 20px;" id="examLayoutGrid">
+    
+    <!-- Question Area -->
+    <div class="qm-card" style="display:flex; flex-direction:column; justify-content:space-between; min-height: 520px;">
+      
+      <div>
+        <!-- Question Meta Row -->
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom: 14px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 20px;">
+          <div style="display:flex; align-items:center; gap: 10px;">
+            <span style="font-size: 16px; font-weight: 800; color: var(--accent-primary);" id="qNumberDisplay">Question 1</span>
+            <span style="font-size: 13px; color: var(--text-muted);" id="qTypeDisplay">Single Choice</span>
+          </div>
+
+          <div style="display:flex; align-items:center; gap: 12px;">
+            <span class="badge badge-primary" id="qMarksDisplay">+1.0 Mark</span>
+            <label style="display:flex; align-items:center; gap: 6px; font-size: 13px; color: #fbbf24; cursor:pointer;">
+              <input type="checkbox" id="reviewCheckbox" onchange="toggleReviewCurrentQuestion()">
+              <span style="font-weight:600;">Mark for Review</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Question Prompt Text -->
+        <div style="margin-bottom: 24px;">
+          <h3 id="qPromptText" style="font-size: 17px; font-weight: 600; line-height: 1.5; color: var(--text-main);">
+            Loading question...
+          </h3>
+          <p id="qDescriptionText" style="font-size: 13px; color: var(--text-muted); margin-top: 8px; display:none;"></p>
+        </div>
+
+        <!-- Options Container -->
+        <div id="optionsContainer" style="display:flex; flex-direction:column; gap: 12px;">
+          <!-- Dynamically filled with options -->
+        </div>
+
+        <!-- Autosave indicator -->
+        <div style="margin-top: 20px; font-size: 12px; color: var(--text-muted); display:flex; align-items:center; gap: 6px;" id="autosaveStatus">
+          <i data-lucide="cloud" style="width: 14px; height: 14px;"></i>
+          <span id="autosaveText">Responses are saved automatically to server.</span>
+        </div>
+      </div>
+
+      <!-- Navigation Footer Controls -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-top: 20px; border-top: 1px solid var(--border-subtle); margin-top: 24px;">
+        <button id="prevBtn" onclick="navigateQuestion(-1)" class="btn btn-secondary">
+          <i data-lucide="chevron-left" style="width: 16px; height: 16px;"></i>
+          <span>Previous</span>
+        </button>
+
+        <div style="display:flex; align-items:center; gap: 8px;">
+          <button onclick="clearCurrentSelection()" class="btn btn-secondary btn-sm" style="font-size: 12px;">
+            <span>Clear Choice</span>
+          </button>
+        </div>
+
+        <button id="nextBtn" onclick="navigateQuestion(1)" class="btn btn-primary">
+          <span>Next</span>
+          <i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Question Palette & Legend -->
+    <div style="display:flex; flex-direction:column; gap: 20px;">
+      
+      <!-- Question Navigation Palette -->
+      <div class="qm-card" style="padding: 20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+          <h4 style="font-size: 14px; font-weight: 700; text-transform:uppercase; letter-spacing:0.5px; color: var(--text-muted);">
+            Question Palette
+          </h4>
+          <span style="font-size: 12px; font-weight:600; color:var(--text-muted);" id="progressFraction">0/0</span>
+        </div>
+
+        <div id="paletteGrid" style="display:grid; grid-template-columns: repeat(5, 1fr); gap: 8px;">
+          <!-- Palette buttons generated via JS -->
+        </div>
+
+        <!-- Palette Color Legend -->
+        <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-subtle); display:flex; flex-direction:column; gap: 8px; font-size: 11px; color: var(--text-muted);">
+          <div style="display:flex; align-items:center; gap: 8px;">
+            <div style="width: 14px; height: 14px; border-radius: 4px; background-color: var(--accent-primary); border: 1px solid var(--accent-primary);"></div>
+            <span>Current Question</span>
+          </div>
+          <div style="display:flex; align-items:center; gap: 8px;">
+            <div style="width: 14px; height: 14px; border-radius: 4px; background-color: rgba(16, 185, 129, 0.2); border: 1px solid var(--success);"></div>
+            <span>Answered & Saved</span>
+          </div>
+          <div style="display:flex; align-items:center; gap: 8px;">
+            <div style="width: 14px; height: 14px; border-radius: 4px; background-color: rgba(245, 158, 11, 0.2); border: 1px solid var(--warning);"></div>
+            <span>Marked for Review</span>
+          </div>
+          <div style="display:flex; align-items:center; gap: 8px;">
+            <div style="width: 14px; height: 14px; border-radius: 4px; background-color: var(--bg-surface-elevated); border: 1px solid var(--border-subtle);"></div>
+            <span>Unanswered</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Hidden Actual Submission Form -->
+<form id="finalSubmitForm" method="POST" action="{{ url_for('student.submit_quiz', attempt_id=attempt.id) }}" style="display:none;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+
+<!-- Confirmation Modal -->
+<div id="submitModal" class="modal-backdrop" style="display:none;">
+  <div class="qm-card" style="max-width: 460px; width: 100%; border-color: var(--border-accent);">
+    <div style="display:flex; align-items:center; gap: 12px; margin-bottom: 16px;">
+      <div style="width: 40px; height: 40px; border-radius: 10px; background-color: rgba(16, 185, 129, 0.15); color: var(--success); display:flex; align-items:center; justify-content:center;">
+        <i data-lucide="help-circle" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <h3 style="font-size: 17px; font-weight: 700;">Confirm Final Submission</h3>
+        <p style="font-size: 13px; color: var(--text-muted);">Please review your answered status</p>
+      </div>
+    </div>
+
+    <div style="background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 10px; margin-bottom: 20px; font-size: 13px; display:flex; flex-direction:column; gap: 8px;">
+      <div style="display:flex; justify-content:space-between;">
+        <span>Total Questions:</span>
+        <b id="modalTotalCount">0</b>
+      </div>
+      <div style="display:flex; justify-content:space-between; color: var(--success);">
+        <span>Answered & Saved:</span>
+        <b id="modalAnsweredCount">0</b>
+      </div>
+      <div style="display:flex; justify-content:space-between; color: #fbbf24;">
+        <span>Marked for Review:</span>
+        <b id="modalReviewCount">0</b>
+      </div>
+      <div style="display:flex; justify-content:space-between; color: var(--text-muted);">
+        <span>Unanswered:</span>
+        <b id="modalUnansweredCount">0</b>
+      </div>
+    </div>
+
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.4;">
+      Once submitted, your answers will be permanently evaluated and you will be redirected to your official scorecard.
+    </p>
+
+    <div style="display:flex; justify-content:flex-end; gap: 12px;">
+      <button onclick="closeSubmitModal()" class="btn btn-secondary">
+        <span>Return to Exam</span>
+      </button>
+      <button onclick="executeFinalSubmit()" class="btn btn-primary" style="background-color: var(--success); border-color: var(--success);">
+        <span>Confirm & Submit</span>
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Examination Engine State
+  const questions = {{ questions_payload|tojson }};
+  const attemptId = {{ attempt.id }};
+  let currentIndex = 0;
+  let remainingSeconds = {{ remaining_seconds }};
+  const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+  // Timer Initialization
+  function initTimer() {
+    updateTimerDisplay();
+    const interval = setInterval(() => {
+      remainingSeconds--;
+      if (remainingSeconds <= 0) {
+        clearInterval(interval);
+        remainingSeconds = 0;
+        updateTimerDisplay();
+        window.showToast("Time has expired! Automatically submitting your examination...", "danger");
+        executeFinalSubmit();
+      } else {
+        updateTimerDisplay();
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    const hours = Math.floor(remainingSeconds / 3600);
+    const minutes = Math.floor((remainingSeconds % 3600) / 60);
+    const seconds = remainingSeconds % 60;
+    
+    const pad = (n) => n.toString().padStart(2, '0');
+    const timerEl = document.getElementById('countdownTimer');
+    if (hours > 0) {
+      timerEl.textContent = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    } else {
+      timerEl.textContent = `${pad(minutes)}:${pad(seconds)}`;
+    }
+
+    if (remainingSeconds < 300) {
+      timerEl.style.color = '#ef4444';
+    }
+  }
+
+  // Render Palette
+  function renderPalette() {
+    const container = document.getElementById('paletteGrid');
+    container.innerHTML = '';
+
+    let answeredCount = 0;
+
+    questions.forEach((q, idx) => {
+      const btn = document.createElement('button');
+      btn.textContent = idx + 1;
+      btn.style.padding = '8px 0';
+      btn.style.borderRadius = '8px';
+      btn.style.fontSize = '12px';
+      btn.style.fontWeight = '700';
+      btn.style.cursor = 'pointer';
+      btn.style.transition = 'all 0.15s ease';
+
+      const hasAnswer = q.selected_options && q.selected_options.length > 0;
+      if (hasAnswer) answeredCount++;
+
+      if (idx === currentIndex) {
+        btn.style.backgroundColor = 'var(--accent-primary)';
+        btn.style.color = '#ffffff';
+        btn.style.border = '2px solid #ffffff';
+      } else if (q.is_marked_for_review) {
+        btn.style.backgroundColor = 'rgba(245, 158, 11, 0.2)';
+        btn.style.color = '#fbbf24';
+        btn.style.border = '1px solid rgba(245, 158, 11, 0.5)';
+      } else if (hasAnswer) {
+        btn.style.backgroundColor = 'rgba(16, 185, 129, 0.2)';
+        btn.style.color = '#34d399';
+        btn.style.border = '1px solid rgba(16, 185, 129, 0.5)';
+      } else {
+        btn.style.backgroundColor = 'var(--bg-surface-elevated)';
+        btn.style.color = 'var(--text-muted)';
+        btn.style.border = '1px solid var(--border-subtle)';
+      }
+
+      btn.onclick = () => {
+        currentIndex = idx;
+        renderCurrentQuestion();
+        renderPalette();
+      };
+
+      container.appendChild(btn);
+    });
+
+    document.getElementById('progressFraction').textContent = `${answeredCount}/${questions.length} Answered`;
+  }
+
+  // Render Current Question
+  function renderCurrentQuestion() {
+    const q = questions[currentIndex];
+    document.getElementById('qNumberDisplay').textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+    document.getElementById('qMarksDisplay').textContent = `+${q.marks} Mark${q.marks !== 1 ? 's' : ''}`;
+    
+    const typeMap = {
+      'single': 'Single Correct Choice',
+      'multiple': 'Multiple Correct Choices (Select all that apply)',
+      'true_false': 'True / False'
+    };
+    document.getElementById('qTypeDisplay').textContent = typeMap[q.question_type] || 'Multiple Choice';
+
+    document.getElementById('qPromptText').textContent = q.prompt;
+    const descEl = document.getElementById('qDescriptionText');
+    if (q.description) {
+      descEl.textContent = q.description;
+      descEl.style.display = 'block';
+    } else {
+      descEl.style.display = 'none';
+    }
+
+    document.getElementById('reviewCheckbox').checked = !!q.is_marked_for_review;
+
+    // Render Options
+    const optContainer = document.getElementById('optionsContainer');
+    optContainer.innerHTML = '';
+
+    const isMultiple = q.question_type === 'multiple';
+
+    q.options.forEach((opt, oIdx) => {
+      const isSelected = q.selected_options.includes(opt.id);
+      const label = document.createElement('label');
+      label.style.display = 'flex';
+      label.style.alignItems = 'center';
+      label.style.gap = '14px';
+      label.style.padding = '14px 18px';
+      label.style.borderRadius = '12px';
+      label.style.border = isSelected ? '2px solid var(--accent-primary)' : '1px solid var(--border-subtle)';
+      label.style.backgroundColor = isSelected ? 'rgba(59, 130, 246, 0.1)' : 'var(--bg-surface-elevated)';
+      label.style.cursor = 'pointer';
+      label.style.transition = 'all 0.15s ease';
+
+      const input = document.createElement('input');
+      input.type = isMultiple ? 'checkbox' : 'radio';
+      input.name = `question_option_${q.id}`;
+      input.value = opt.id;
+      input.checked = isSelected;
+      input.style.accentColor = 'var(--accent-primary)';
+
+      input.onchange = () => {
+        handleOptionChange(opt.id, isMultiple);
+      };
+
+      const textSpan = document.createElement('span');
+      textSpan.style.fontSize = '14px';
+      textSpan.style.color = 'var(--text-main)';
+      textSpan.style.fontWeight = isSelected ? '600' : '400';
+      textSpan.textContent = opt.text;
+
+      label.appendChild(input);
+      label.appendChild(textSpan);
+      optContainer.appendChild(label);
+    });
+
+    // Update Next / Prev buttons
+    document.getElementById('prevBtn').disabled = (currentIndex === 0);
+    document.getElementById('prevBtn').style.opacity = (currentIndex === 0) ? '0.5' : '1';
+
+    const nextBtn = document.getElementById('nextBtn');
+    if (currentIndex === questions.length - 1) {
+      nextBtn.innerHTML = `<span>Review & Finish</span> <i data-lucide="check" style="width:16px;height:16px;"></i>`;
+      nextBtn.onclick = () => promptSubmitConfirmation();
+    } else {
+      nextBtn.innerHTML = `<span>Next</span> <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>`;
+      nextBtn.onclick = () => navigateQuestion(1);
+    }
+    lucide.createIcons();
+  }
+
+  // Handle Option Selection & Trigger Background Autosave
+  function handleOptionChange(optId, isMultiple) {
+    const q = questions[currentIndex];
+    if (isMultiple) {
+      if (q.selected_options.includes(optId)) {
+        q.selected_options = q.selected_options.filter(id => id !== optId);
+      } else {
+        q.selected_options.push(optId);
+      }
+    } else {
+      q.selected_options = [optId];
+    }
+
+    renderCurrentQuestion();
+    renderPalette();
+    autosaveAnswer(q);
+  }
+
+  function clearCurrentSelection() {
+    const q = questions[currentIndex];
+    q.selected_options = [];
+    renderCurrentQuestion();
+    renderPalette();
+    autosaveAnswer(q);
+  }
+
+  function toggleReviewCurrentQuestion() {
+    const q = questions[currentIndex];
+    q.is_marked_for_review = document.getElementById('reviewCheckbox').checked;
+    renderPalette();
+    autosaveAnswer(q);
+  }
+
+  function navigateQuestion(delta) {
+    const newIdx = currentIndex + delta;
+    if (newIdx >= 0 && newIdx < questions.length) {
+      currentIndex = newIdx;
+      renderCurrentQuestion();
+      renderPalette();
+    }
+  }
+
+  // Persistent Autosave via Fetch API
+  function autosaveAnswer(q) {
+    const statusText = document.getElementById('autosaveText');
+    statusText.textContent = "Saving to server...";
+
+    fetch(`/student/attempt/${attemptId}/autosave`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      },
+      body: JSON.stringify({
+        question_id: q.id,
+        selected_option_ids: q.selected_options,
+        is_marked_for_review: q.is_marked_for_review
+      })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        statusText.textContent = "Answer saved securely to database.";
+        if (data.remaining_seconds !== undefined) {
+          // Adjust local clock with authoritative server timestamp
+          remainingSeconds = data.remaining_seconds;
+        }
+      } else {
+        statusText.textContent = data.message || "Autosave error.";
+      }
+    })
+    .catch(err => {
+      statusText.textContent = "Network sync paused. Retrying on next action...";
+    });
+  }
+
+  // Modal Submission Dialog
+  function promptSubmitConfirmation() {
+    let answered = 0;
+    let review = 0;
+    questions.forEach(q => {
+      if (q.selected_options && q.selected_options.length > 0) answered++;
+      if (q.is_marked_for_review) review++;
+    });
+
+    document.getElementById('modalTotalCount').textContent = questions.length;
+    document.getElementById('modalAnsweredCount').textContent = answered;
+    document.getElementById('modalReviewCount').textContent = review;
+    document.getElementById('modalUnansweredCount').textContent = questions.length - answered;
+
+    document.getElementById('submitModal').style.display = 'flex';
+  }
+
+  function closeSubmitModal() {
+    document.getElementById('submitModal').style.display = 'none';
+  }
+
+  function executeFinalSubmit() {
+    document.getElementById('finalSubmitForm').submit();
+  }
+
+  // Initial load
+  initTimer();
+  renderCurrentQuestion();
+  renderPalette();
+</script>
+{% endblock %}

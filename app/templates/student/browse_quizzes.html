@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Quizzes — Quiz Master{% endblock %}
+{% block page_heading %}Assessment Catalog{% endblock %}
+
+{% block content %}
+<div style="display:flex; flex-direction:column; gap: 24px;">
+
+  <!-- Search and Filtering Header -->
+  <div class="qm-card" style="padding: 18px 24px;">
+    <form method="GET" action="{{ url_for('student.browse_quizzes') }}" style="display:flex; gap: 14px; flex-wrap: wrap; align-items:center;">
+      <div style="flex: 1; min-width: 240px; position:relative;">
+        <input type="text" name="q" value="{{ current_search }}" placeholder="Search quizzes by title or keyword..." class="form-control" style="padding-left: 38px;">
+        <i data-lucide="search" style="position:absolute; left: 12px; top: 50%; transform:translateY(-50%); width: 16px; height: 16px; color: var(--text-muted);"></i>
+      </div>
+
+      <div style="min-width: 160px;">
+        <select name="subject" class="form-control" onchange="this.form.submit()">
+          <option value="">All Subjects</option>
+          {% for s in all_subjects %}
+            <option value="{{ s }}" {% if current_subject == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="min-width: 140px;">
+        <select name="difficulty" class="form-control" onchange="this.form.submit()">
+          <option value="">All Difficulties</option>
+          <option value="easy" {% if current_difficulty == 'easy' %}selected{% endif %}>Easy</option>
+          <option value="medium" {% if current_difficulty == 'medium' %}selected{% endif %}>Medium</option>
+          <option value="hard" {% if current_difficulty == 'hard' %}selected{% endif %}>Hard</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-sm" style="padding: 10px 18px;">
+        <span>Filter</span>
+      </button>
+
+      {% if current_search or current_subject or current_difficulty %}
+      <a href="{{ url_for('student.browse_quizzes') }}" class="btn btn-secondary btn-sm" style="padding: 10px 14px;">
+        <span>Clear</span>
+      </a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Quizzes Grid -->
+  {% if quizzes %}
+  <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
+    {% for q in quizzes %}
+    {% set prev_res = completed_map.get(q.id) %}
+    <div class="qm-card" style="display:flex; flex-direction:column; justify-content:space-between; gap: 16px;">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+          <span class="badge badge-primary">{{ q.subject }}</span>
+          <span class="badge {% if q.difficulty == 'easy' %}badge-success{% elif q.difficulty == 'hard' %}badge-danger{% else %}badge-warning{% endif %}">
+            {{ q.difficulty|capitalize }}
+          </span>
+        </div>
+
+        <h3 style="font-size: 17px; font-weight: 700;">{{ q.title }}</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 6px; line-height: 1.45;">
+          {{ q.description or 'Official assessment evaluation created on Quiz Master.' }}
+        </p>
+      </div>
+
+      <div>
+        <!-- Stats list -->
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; background-color: var(--bg-surface-elevated); padding: 10px; border-radius: 10px; margin-bottom: 14px; font-size: 11px;">
+          <div>
+            <div style="color: var(--text-muted);">Duration</div>
+            <div style="font-weight: 700; color: var(--text-main); margin-top: 2px;">{{ q.duration_minutes }}m</div>
+          </div>
+          <div>
+            <div style="color: var(--text-muted);">Questions</div>
+            <div style="font-weight: 700; color: var(--text-main); margin-top: 2px;">{{ q.questions|length }}</div>
+          </div>
+          <div>
+            <div style="color: var(--text-muted);">Total Marks</div>
+            <div style="font-weight: 700; color: var(--text-main); margin-top: 2px;">{{ q.total_marks }}</div>
+          </div>
+        </div>
+
+        <!-- Action / Status -->
+        {% if prev_res %}
+          <div style="display:flex; align-items:center; justify-content:space-between; gap: 8px;">
+            <span class="badge {% if prev_res.is_passed %}badge-success{% else %}badge-danger{% endif %}">
+              Completed: {{ prev_res.percentage }}%
+            </span>
+            <a href="{{ url_for('student.view_result', result_id=prev_res.id) }}" class="btn btn-secondary btn-sm">
+              <span>View Scorecard</span>
+              <i data-lucide="arrow-right" style="width: 13px; height: 13px;"></i>
+            </a>
+          </div>
+        {% else %}
+          <a href="{{ url_for('student.quiz_details', quiz_id=q.id) }}" class="btn btn-primary" style="width: 100%;">
+            <span>Review & Begin Exam</span>
+            <i data-lucide="arrow-right" style="width: 15px; height: 15px;"></i>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="qm-card" style="text-align: center; padding: 60px 20px;">
+    <i data-lucide="search-x" style="width: 48px; height: 48px; opacity: 0.4; margin-bottom: 16px;"></i>
+    <h3 style="font-size: 18px; font-weight: 700;">No quizzes match your filter criteria</h3>
+    <p style="font-size: 14px; color: var(--text-muted); margin-top: 6px;">Try adjusting your search terms or clearing subject filters.</p>
+    <a href="{{ url_for('student.browse_quizzes') }}" class="btn btn-secondary" style="margin-top: 18px;">Reset Filters</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

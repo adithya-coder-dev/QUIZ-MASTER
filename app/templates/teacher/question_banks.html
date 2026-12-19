@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Question Banks — Quiz Master{% endblock %}
+{% block page_heading %}Reusable Question Repositories{% endblock %}
+
+{% block content %}
+<div style="max-width: 1100px; margin: 0 auto; display:flex; flex-direction:column; gap: 24px;">
+
+  <!-- Header Banner -->
+  <div class="qm-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px;">
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800;">Question Banks</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Organize reusable curriculum questions by subject to deploy across multiple quizzes</p>
+    </div>
+    <div style="display:flex; gap: 10px; align-items:center; flex-wrap:wrap;">
+      <form method="GET" action="{{ url_for('teacher.question_banks') }}" style="display:flex; gap: 8px; align-items:center;">
+        <select name="subject" class="form-control" style="width: auto; padding: 8px 12px; font-size: 13px;" onchange="this.form.submit()">
+          <option value="">All Subjects</option>
+          {% for s in all_subjects %}
+            <option value="{{ s }}" {% if current_subject == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      <button onclick="document.getElementById('createBankModal').style.display = 'flex';" class="btn btn-primary">
+        <i data-lucide="folder-plus" style="width: 16px; height: 16px;"></i>
+        <span>New Question Bank</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Question Banks Grid -->
+  {% if banks %}
+  <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px;">
+    {% for b in banks %}
+    <div class="qm-card" style="display:flex; flex-direction:column; justify-content:space-between; gap: 14px;">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+          <span class="badge badge-primary">{{ b.subject }}</span>
+          <span style="font-size: 12px; color: var(--text-muted);">{{ b.questions|length }} stored</span>
+        </div>
+        <h3 style="font-size: 17px; font-weight: 700;">{{ b.name }}</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
+          {{ b.description or 'Reusable question pool repository.' }}
+        </p>
+      </div>
+
+      <div style="padding-top: 12px; border-top: 1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center; font-size: 12px; color: var(--text-muted); gap: 8px;">
+        <span>{{ b.questions|length }} questions</span>
+        <div style="display:flex; gap: 6px;">
+          <a href="{{ url_for('teacher.question_bank_detail', bank_id=b.id) }}" class="btn btn-primary btn-sm">
+            <span>Manage Questions</span>
+          </a>
+          <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="btn btn-secondary btn-sm" style="color: #34d399;" title="Generate AI Quiz">
+            <i data-lucide="sparkles" style="width: 12px; height: 12px;"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="qm-card" style="text-align: center; padding: 48px 20px; color: var(--text-muted);">
+    <i data-lucide="database" style="width: 44px; height: 44px; opacity: 0.4; margin-bottom: 12px;"></i>
+    <h4 style="font-size: 16px; font-weight: 600;">No Question Banks Created Yet</h4>
+    <p style="font-size: 13px; margin-top: 4px;">Create a question bank to catalog reusable assessment items by discipline.</p>
+    <button onclick="document.getElementById('createBankModal').style.display = 'flex';" class="btn btn-primary" style="margin-top: 16px;">
+      <span>Create Your First Bank</span>
+    </button>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Create Bank Modal -->
+<div id="createBankModal" class="modal-backdrop" style="display:none;">
+  <div class="qm-card" style="max-width: 480px; width: 100%;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+      <h3 style="font-size: 17px; font-weight: 700;">Create Question Bank</h3>
+      <button onclick="document.getElementById('createBankModal').style.display='none';" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">✕</button>
+    </div>
+
+    <form method="POST" action="{{ url_for('teacher.question_banks') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label" for="bank_name">Bank Name *</label>
+        <input type="text" name="name" id="bank_name" class="form-control" placeholder="e.g. Molecular Biology Core Bank" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="bank_subject">Subject / Discipline *</label>
+        <input type="text" name="subject" id="bank_subject" class="form-control" placeholder="e.g. Biology, Chemistry" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="bank_desc">Description</label>
+        <textarea name="description" id="bank_desc" rows="3" class="form-control" placeholder="Notes on syllabus, chapters, and question coverage..."></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap: 10px; margin-top: 20px;">
+        <button type="button" onclick="document.getElementById('createBankModal').style.display='none';" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Bank</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

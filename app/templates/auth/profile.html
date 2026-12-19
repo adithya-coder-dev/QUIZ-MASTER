@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Account Profile — Quiz Master{% endblock %}
+{% block page_heading %}Profile & Security Settings{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto; display:flex; flex-direction:column; gap: 24px;">
+
+  <!-- User Overview Banner -->
+  <div class="qm-card" style="display:flex; align-items:center; justify-content:space-between; gap: 20px; flex-wrap: wrap;">
+    <div style="display:flex; align-items:center; gap: 16px;">
+      <div style="width: 56px; height: 56px; border-radius: 16px; background-color: var(--accent-primary); display:flex; align-items:center; justify-content:center; color:white; font-size:22px; font-weight:800; box-shadow: 0 4px 14px var(--accent-glow);">
+        {{ current_user.username[:2].upper() }}
+      </div>
+      <div>
+        <h2 style="font-size: 18px; font-weight: 700;">{{ current_user.full_name }}</h2>
+        <div style="font-size: 13px; color: var(--text-muted); display:flex; align-items:center; gap: 8px; margin-top: 2px;">
+          <span>@{{ current_user.username }}</span>
+          <span>•</span>
+          <span class="badge badge-primary">{{ current_user.role.name|upper }}</span>
+          <span>•</span>
+          <span>Joined {{ current_user.created_at.strftime("%b %d, %Y") }}</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="badge badge-success">Account Active</span>
+    </div>
+  </div>
+
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px;">
+    
+    <!-- Edit Profile Card -->
+    <div class="qm-card">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 16px; display:flex; align-items:center; gap: 8px;">
+        <i data-lucide="user-pen" style="width: 18px; height: 18px; color: var(--accent-primary);"></i>
+        <span>Personal Details</span>
+      </h3>
+
+      <form method="POST" action="{{ url_for('auth.profile') }}">
+        {{ profile_form.hidden_tag() }}
+
+        <div class="form-group">
+          <label class="form-label" for="full_name">Full Name</label>
+          {{ profile_form.full_name(class="form-control") }}
+          {% for error in profile_form.full_name.errors %}
+            <span style="font-size: 12px; color: var(--danger);">{{ error }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          {{ profile_form.email(class="form-control") }}
+          {% for error in profile_form.email.errors %}
+            <span style="font-size: 12px; color: var(--danger);">{{ error }}</span>
+          {% endfor %}
+        </div>
+
+        <button type="submit" name="submit" value="Save Profile Changes" class="btn btn-primary" style="margin-top: 10px;">
+          <i data-lucide="check" style="width: 16px; height: 16px;"></i>
+          <span>Save Profile Changes</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Change Password Card -->
+    <div class="qm-card">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 16px; display:flex; align-items:center; gap: 8px;">
+        <i data-lucide="key" style="width: 18px; height: 18px; color: var(--warning);"></i>
+        <span>Security & Password</span>
+      </h3>
+
+      <form method="POST" action="{{ url_for('auth.change_password') }}">
+        {{ password_form.hidden_tag() }}
+
+        <div class="form-group">
+          <label class="form-label" for="current_password">Current Password</label>
+          {{ password_form.current_password(class="form-control", placeholder="Enter current password") }}
+          {% for error in password_form.current_password.errors %}
+            <span style="font-size: 12px; color: var(--danger);">{{ error }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="new_password">New Password</label>
+          {{ password_form.new_password(class="form-control", placeholder="Min 6 characters") }}
+          {% for error in password_form.new_password.errors %}
+            <span style="font-size: 12px; color: var(--danger);">{{ error }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="confirm_new_password">Confirm New Password</label>
+          {{ password_form.confirm_new_password(class="form-control", placeholder="Repeat new password") }}
+          {% for error in password_form.confirm_new_password.errors %}
+            <span style="font-size: 12px; color: var(--danger);">{{ error }}</span>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-secondary" style="margin-top: 10px;">
+          <i data-lucide="lock" style="width: 16px; height: 16px;"></i>
+          <span>Update Password</span>
+        </button>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard — Quiz Master{% endblock %}
+{% block page_heading %}Student Learning Dashboard{% endblock %}
+
+{% block content %}
+<div style="display:flex; flex-direction:column; gap: 28px;">
+
+  <!-- Active In-Progress Quiz Alert Banner -->
+  {% if active_attempt %}
+  <div class="qm-card" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(59, 130, 246, 0.15)); border-color: rgba(239, 68, 68, 0.4); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap: 16px;">
+    <div style="display:flex; align-items:center; gap: 14px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background-color: rgba(239, 68, 68, 0.2); display:flex; align-items:center; justify-content:center; color: #f87171;">
+        <i data-lucide="timer" style="width: 24px; height: 24px;"></i>
+      </div>
+      <div>
+        <div style="font-weight: 700; font-size: 16px; color: #f87171;">You have an active examination in progress!</div>
+        <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+          Quiz: <b>{{ active_attempt.quiz.title }}</b> ({{ active_attempt.quiz.subject }})
+        </div>
+      </div>
+    </div>
+    <a href="{{ url_for('student.take_quiz', quiz_id=active_attempt.quiz_id) }}" class="btn btn-primary" style="background-color: #ef4444; border-color: #dc2626;">
+      <i data-lucide="play" style="width: 16px; height: 16px;"></i>
+      <span>Resume Examination Now</span>
+    </a>
+  </div>
+  {% endif %}
+
+  <!-- Real Metric Cards -->
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px;">
+    
+    <div class="metric-card">
+      <div class="metric-label">Completed Quizzes</div>
+      <div class="metric-number">{{ total_attempted }}</div>
+      <div style="font-size: 12px; color: var(--text-muted); display:flex; align-items:center; gap: 4px;">
+        <i data-lucide="check-circle-2" style="width: 14px; height: 14px; color: var(--success);"></i>
+        <span>Recorded in database</span>
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">Quizzes Passed</div>
+      <div class="metric-number" style="color: var(--success);">{{ passed_count }}</div>
+      <div style="font-size: 12px; color: var(--text-muted);">
+        {% if total_attempted > 0 %}
+          {{ ((passed_count / total_attempted) * 100)|round(1) }}% pass efficiency
+        {% else %}
+          No attempts yet
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">Average Score</div>
+      <div class="metric-number" style="color: var(--accent-primary);">{{ avg_score_pct }}%</div>
+      <div style="font-size: 12px; color: var(--text-muted);">Across all evaluations</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">Pending Quizzes</div>
+      <div class="metric-number">{{ pending_count }}</div>
+      <div style="font-size: 12px; color: var(--text-muted);">Ready to attempt today</div>
+    </div>
+
+  </div>
+
+  <!-- Performance Chart & Subject-Wise Progress -->
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 24px;">
+    <div class="qm-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+        <div>
+          <h3 style="font-size: 16px; font-weight: 700;">Score Trend</h3>
+          <p style="font-size: 12px; color: var(--text-muted);">Your recent examination percentages</p>
+        </div>
+        <span class="badge badge-primary">Chart.js</span>
+      </div>
+      {% if perf_scores %}
+      <div style="height: 220px; position:relative;">
+        <canvas id="studentPerfChart"></canvas>
+      </div>
+      {% else %}
+      <div style="text-align:center; padding: 50px 10px; color: var(--text-muted); font-size: 13px;">
+        Complete your first quiz to visualize score trends.
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="qm-card">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Subject-Wise Progress</h3>
+      {% if subject_progress %}
+      <div style="display:flex; flex-direction:column; gap: 12px;">
+        {% for sp in subject_progress %}
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 4px;">
+            <span style="font-weight: 600;">{{ sp.subject }} ({{ sp.attempts }})</span>
+            <span style="font-weight: 700; color: {% if sp.avg_score >= 70 %}var(--success){% elif sp.avg_score >= 50 %}var(--warning){% else %}var(--danger){% endif %};">{{ sp.avg_score }}%</span>
+          </div>
+          <div style="width: 100%; height: 8px; background-color: var(--bg-surface-elevated); border-radius: 999px; overflow:hidden;">
+            <div style="width: {{ sp.avg_score }}%; height: 100%; background-color: {% if sp.avg_score >= 70 %}var(--success){% elif sp.avg_score >= 50 %}var(--warning){% else %}var(--danger){% endif %};"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="text-align:center; padding: 50px 10px; color: var(--text-muted); font-size: 13px;">
+        No subject progress recorded yet.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Upcoming Scheduled Quizzes -->
+  {% if upcoming_quizzes %}
+  <div class="qm-card">
+    <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 12px;">Upcoming Scheduled Examinations</h3>
+    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px;">
+      {% for uq in upcoming_quizzes %}
+      <div style="background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 12px; border: 1px solid var(--border-subtle);">
+        <span class="badge badge-warning">{{ uq.subject }}</span>
+        <div style="font-size: 14px; font-weight: 700; margin-top: 6px;">{{ uq.title }}</div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+          Opens: {{ uq.start_time.strftime('%b %d, %Y %H:%M UTC') }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Available Quizzes Section -->
+  <div class="qm-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+      <div>
+        <h3 style="font-size: 17px; font-weight: 700;">Open & Published Assessments</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Select an assessment to review specifications and begin</p>
+      </div>
+      <a href="{{ url_for('student.browse_quizzes') }}" class="btn btn-secondary btn-sm">
+        <span>Browse All</span>
+        <i data-lucide="arrow-right" style="width: 14px; height: 14px;"></i>
+      </a>
+    </div>
+
+    {% if available_quizzes %}
+    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px;">
+      {% for q in available_quizzes %}
+      <div class="qm-card" style="background-color: var(--bg-surface-elevated); padding: 18px; display:flex; flex-direction:column; justify-content:space-between; gap: 14px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 8px; margin-bottom: 8px;">
+            <span class="badge badge-primary">{{ q.subject }}</span>
+            <span class="badge {% if q.difficulty == 'easy' %}badge-success{% elif q.difficulty == 'hard' %}badge-danger{% else %}badge-warning{% endif %}">
+              {{ q.difficulty|capitalize }}
+            </span>
+          </div>
+          <h4 style="font-size: 16px; font-weight: 700; color: var(--text-main);">{{ q.title }}</h4>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 6px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+            {{ q.description or 'Comprehensive evaluation on ' + q.subject + '.' }}
+          </p>
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size: 12px; color: var(--text-muted); padding: 10px 0; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); margin-bottom: 12px;">
+            <span style="display:flex; align-items:center; gap: 4px;">
+              <i data-lucide="clock" style="width: 13px; height: 13px;"></i> {{ q.duration_minutes }} mins
+            </span>
+            <span style="display:flex; align-items:center; gap: 4px;">
+              <i data-lucide="help-circle" style="width: 13px; height: 13px;"></i> {{ q.questions|length }} questions
+            </span>
+            <span style="display:flex; align-items:center; gap: 4px;">
+              <i data-lucide="check-square" style="width: 13px; height: 13px;"></i> Pass: {{ q.pass_marks }}m
+            </span>
+          </div>
+
+          <a href="{{ url_for('student.quiz_details', quiz_id=q.id) }}" class="btn btn-primary btn-sm" style="width: 100%;">
+            <span>Inspect & Start</span>
+            <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+      <i data-lucide="book-open-check" style="width: 40px; height: 40px; opacity: 0.5; margin-bottom: 12px;"></i>
+      <p style="font-size: 14px;">No new quizzes currently available for enrollment.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Recent Results History -->
+  <div class="qm-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px;">
+      <div>
+        <h3 style="font-size: 17px; font-weight: 700;">Recent Performance History</h3>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Your verified examination scores and certificates</p>
+      </div>
+      {% if recent_results %}
+      <a href="{{ url_for('student.history') }}" class="btn btn-secondary btn-sm">View Full History</a>
+      {% endif %}
+    </div>
+
+    {% if recent_results %}
+    <div class="qm-table-container">
+      <table class="qm-table">
+        <thead>
+          <tr>
+            <th>Quiz Title</th>
+            <th>Subject</th>
+            <th>Score</th>
+            <th>Percentage</th>
+            <th>Outcome</th>
+            <th>Date Taken</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent_results %}
+          <tr>
+            <td style="font-weight: 600;">{{ r.quiz.title }}</td>
+            <td><span class="badge badge-primary">{{ r.quiz.subject }}</span></td>
+            <td><b>{{ r.score_obtained }}</b> / {{ r.maximum_score }}</td>
+            <td><b>{{ r.percentage }}%</b></td>
+            <td>
+              {% if r.is_passed %}
+                <span class="badge badge-success">Passed</span>
+              {% else %}
+                <span class="badge badge-danger">Needs Improvement</span>
+              {% endif %}
+            </td>
+            <td>{{ r.completed_at.strftime("%b %d, %Y %H:%M") }}</td>
+            <td style="text-align: right; display:flex; justify-content:flex-end; gap: 8px;">
+              <a href="{{ url_for('student.view_result', result_id=r.id) }}" class="btn btn-secondary btn-sm">Review</a>
+              <a href="{{ url_for('student.download_result_pdf', result_id=r.id) }}" class="btn btn-secondary btn-sm" title="Download Official Scorecard PDF">
+                <i data-lucide="download" style="width: 13px; height: 13px;"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 30px 20px; color: var(--text-muted); font-size: 13px;">
+      You have not completed any quizzes yet. Explore available quizzes above to take your first test!
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if perf_scores %}
+<script>
+  const perfCtx = document.getElementById('studentPerfChart').getContext('2d');
+  new Chart(perfCtx, {
+    type: 'line',
+    data: {
+      labels: {{ perf_labels|tojson }},
+      datasets: [{
+        label: 'Score %',
+        data: {{ perf_scores|tojson }},
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+        borderWidth: 2,
+        fill: true,
+        tension: 0.3,
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+      }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

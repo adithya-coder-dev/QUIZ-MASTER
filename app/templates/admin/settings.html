@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Application Settings — Quiz Master{% endblock %}
+{% block page_heading %}Platform Configuration & Policies{% endblock %}
+
+{% block content %}
+<div style="max-width: 760px; margin: 0 auto;">
+  <div class="qm-card">
+    <div style="margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle);">
+      <h2 style="font-size: 20px; font-weight: 800;">Global System Settings</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Control dynamic application policies, AI model routing, and security toggles</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label" for="site_announcement">Global Site Announcement Banner</label>
+        <textarea name="site_announcement" id="site_announcement" rows="2" class="form-control" placeholder="Optional announcement displayed at the top of the interface for scheduled maintenance or exams...">{{ site_announcement }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="gemini_model">Google Gemini AI Model Identifier</label>
+        <input type="text" name="gemini_model" id="gemini_model" class="form-control" value="{{ gemini_model }}" placeholder="gemini-2.5-flash">
+        <span style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Configured model for question synthesis and document reasoning</span>
+      </div>
+
+      <div style="background-color: var(--bg-surface-elevated); padding: 16px; border-radius: 12px; margin-bottom: 24px; border: 1px solid var(--border-subtle);">
+        <label style="display:flex; align-items:center; gap: 10px; cursor:pointer;">
+          <input type="checkbox" name="allow_public_registration" value="true" {% if allow_public_registration == 'true' %}checked{% endif %} style="accent-color: var(--accent-primary);">
+          <div>
+            <div style="font-size: 14px; font-weight: 600;">Enable Open Public Registration</div>
+            <div style="font-size: 12px; color: var(--text-muted);">Allow prospective students and educators to register accounts independently</div>
+          </div>
+        </label>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap: 10px; padding-top: 18px; border-top: 1px solid var(--border-subtle);">
+        <button type="submit" class="btn btn-primary" style="padding: 10px 24px;">
+          <i data-lucide="save" style="width: 16px; height: 16px;"></i>
+          <span>Save System Settings</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

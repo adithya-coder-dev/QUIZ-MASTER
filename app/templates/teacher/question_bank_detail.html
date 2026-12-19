@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+
+{% block title %}{{ bank.name }} — Question Bank — Quiz Master{% endblock %}
+{% block page_heading %}Question Bank: {{ bank.name }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 1120px; margin: 0 auto; display:flex; flex-direction:column; gap: 20px;">
+
+  <!-- Bank Header & Actions -->
+  <div class="qm-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 14px;">
+    <div>
+      <div style="display:flex; align-items:center; gap: 8px;">
+        <span class="badge badge-primary">{{ bank.subject }}</span>
+        <span class="badge badge-success">{{ bank.questions|length }} Total Questions</span>
+      </div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-top: 6px;">{{ bank.name }}</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">{{ bank.description or 'Reusable curriculum question repository.' }}</p>
+    </div>
+
+    <div style="display:flex; gap: 10px; flex-wrap:wrap;">
+      <a href="{{ url_for('teacher.question_banks') }}" class="btn btn-secondary btn-sm">
+        <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i>
+        <span>All Banks</span>
+      </a>
+      <button onclick="document.getElementById('importQuizModal').style.display='flex';" class="btn btn-secondary btn-sm">
+        <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+        <span>Import from Quiz</span>
+      </button>
+      <button onclick="document.getElementById('addBankQuestionBox').scrollIntoView({behavior:'smooth'});" class="btn btn-primary btn-sm">
+        <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+        <span>Add Question</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="qm-card" style="padding: 14px 20px;">
+    <form method="GET" action="{{ url_for('teacher.question_bank_detail', bank_id=bank.id) }}" style="display:flex; gap: 12px; flex-wrap:wrap; align-items:center;">
+      <input type="text" name="q" value="{{ current_search }}" class="form-control" placeholder="Search questions..." style="flex:1; min-width: 200px;">
+      <select name="subject" class="form-control" style="width:auto;" onchange="this.form.submit()">
+        <option value="">All Subjects</option>
+        {% for s in subjects %}
+          <option value="{{ s }}" {% if current_subject == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <select name="chapter" class="form-control" style="width:auto;" onchange="this.form.submit()">
+        <option value="">All Chapters</option>
+        {% for c in chapters %}
+          <option value="{{ c }}" {% if current_chapter == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      {% if current_search or current_subject or current_chapter %}
+      <a href="{{ url_for('teacher.question_bank_detail', bank_id=bank.id) }}" class="btn btn-secondary btn-sm">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Questions List -->
+  <div class="qm-card">
+    <h3 style="font-size: 17px; font-weight: 700; margin-bottom: 16px;">Stored Questions ({{ questions|length }})</h3>
+
+    {% if questions %}
+    <div style="display:flex; flex-direction:column; gap: 14px;">
+      {% for q in questions %}
+      <div style="background-color: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 12px; margin-bottom: 10px;">
+          <div>
+            <div style="display:flex; gap: 6px; flex-wrap:wrap; margin-bottom: 6px;">
+              {% if q.subject %}<span class="badge badge-primary">{{ q.subject }}</span>{% endif %}
+              {% if q.chapter %}<span class="badge badge-warning">{{ q.chapter }}</span>{% endif %}
+              <span class="badge badge-success">{{ q.question_type|replace('_', ' ')|upper }}</span>
+              <span class="badge badge-primary">{{ q.marks }}m</span>
+            </div>
+            <div style="font-size: 15px; font-weight: 700;">{{ q.prompt }}</div>
+          </div>
+
+          <div style="display:flex; gap: 6px; flex-shrink:0;">
+            <button type="button" onclick='openEditBankModal({{ q.id }}, {{ q.prompt|tojson }}, {{ (q.subject or bank.subject)|tojson }}, {{ (q.chapter or "")|tojson }}, {{ q.marks }}, {{ q.difficulty|tojson }}, {{ (q.explanation or "")|tojson }}, {{ q.question_type|tojson }}, {{ q.options|map(attribute="option_text")|list|tojson }}, {{ q.options|map(attribute="is_correct")|list|tojson }})' class="btn btn-secondary btn-sm" title="Edit Question">
+              <i data-lucide="edit-2" style="width: 13px; height: 13px;"></i>
+            </button>
+            <form method="POST" action="{{ url_for('teacher.delete_bank_question', bank_id=bank.id, question_id=q.id) }}" onsubmit="return confirm('Remove this question from the Question Bank?');" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-danger btn-sm" title="Remove from Bank">
+                <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-bottom: 8px;">
+          {% for opt in q.options %}
+          <div style="padding: 8px 12px; border-radius: 8px; font-size: 13px; {% if opt.is_correct %}background-color: rgba(16, 185, 129, 0.12); border: 1px solid var(--success); font-weight:600;{% else %}background-color: var(--bg-main); border: 1px solid var(--border-subtle); color: var(--text-muted);{% endif %}">
+            {{ opt.option_text }} {% if opt.is_correct %}<span style="color:var(--success);">(Correct)</span>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+
+        {% if q.explanation %}
+        <div style="font-size: 12px; color: var(--text-muted);"><b>Explanation:</b> {{ q.explanation }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center; padding: 36px 16px; color: var(--text-muted); font-size: 13px;">
+      No questions match the selected filters. Add a question manually below or import from one of your quizzes.
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Add Question Manually to Bank -->
+  <div class="qm-card" id="addBankQuestionBox">
+    <h3 style="font-size: 17px; font-weight: 700; margin-bottom: 16px;">Add Reusable Question to Bank</h3>
+    <form method="POST" action="{{ url_for('teacher.add_question_to_bank', bank_id=bank.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label">Question Prompt *</label>
+        <textarea name="prompt" rows="2" class="form-control" required placeholder="Enter question text..."></textarea>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
+        <div class="form-group">
+          <label class="form-label">Subject</label>
+          <input type="text" name="subject" class="form-control" value="{{ bank.subject }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Chapter</label>
+          <input type="text" name="chapter" class="form-control" placeholder="e.g. Chapter 1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Question Type</label>
+          <select name="question_type" id="bankQType" class="form-control" onchange="switchBankQType(this.value)">
+            <option value="single">MCQ (Single Correct)</option>
+            <option value="multiple">Multiple Select</option>
+            <option value="true_false">True / False</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Marks</label>
+          <input type="number" name="marks" class="form-control" value="1.0" step="0.5" min="0.5">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Difficulty</label>
+          <select name="difficulty" class="form-control">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="bankMcqArea" style="background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 10px; margin-bottom: 14px;">
+        <div style="font-size: 12px; font-weight: 700; margin-bottom: 10px; color: var(--text-muted);">Options (select correct answer)</div>
+        <div id="bankOptionsList" style="display:flex; flex-direction:column; gap: 8px;">
+          {% for i in range(4) %}
+          <div style="display:flex; align-items:center; gap: 8px;">
+            <input type="radio" name="is_correct[]" value="{{ i }}" {% if i == 0 %}checked{% endif %} class="bank-corr-input" style="accent-color: var(--success);">
+            <input type="text" name="option_text[]" class="form-control" placeholder="Option {{ ['A','B','C','D'][i] }}" {% if i < 2 %}required{% endif %}>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div id="bankTfArea" style="display:none; background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 10px; margin-bottom: 14px;">
+        <label style="margin-right: 16px;"><input type="radio" name="tf_answer" value="true" checked> True</label>
+        <label><input type="radio" name="tf_answer" value="false"> False</label>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Explanation</label>
+        <textarea name="explanation" rows="2" class="form-control" placeholder="Concise explanation..."></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Save to Question Bank</button>
+    </form>
+  </div>
+
+</div>
+
+<!-- Import from Quiz Modal -->
+<div id="importQuizModal" class="modal-backdrop" style="display:none;">
+  <div class="qm-card" style="max-width: 480px; width: 100%;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+      <h3 style="font-size: 17px; font-weight: 700;">Import Questions from Existing Quiz</h3>
+      <button onclick="document.getElementById('importQuizModal').style.display='none';" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('teacher.import_quiz_questions_to_bank', bank_id=bank.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label">Select Source Quiz</label>
+        <select name="source_quiz_id" class="form-control" required>
+          <option value="">-- Choose a quiz --</option>
+          {% for qz in teacher_quizzes %}
+            <option value="{{ qz.id }}">{{ qz.title }} ({{ qz.subject }} • {{ qz.questions|length }} questions)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
+        Existing questions will be linked to this Question Bank without creating duplicate records.
+      </p>
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="document.getElementById('importQuizModal').style.display='none';" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Import Questions</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Bank Question Modal -->
+<div id="editBankQModal" class="modal-backdrop" style="display:none;">
+  <div class="qm-card" style="max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+      <h3 style="font-size: 17px; font-weight: 700;">Edit Question</h3>
+      <button onclick="document.getElementById('editBankQModal').style.display='none';" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">✕</button>
+    </div>
+    <form id="editBankQForm" method="POST" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label">Question Prompt *</label>
+        <textarea name="prompt" id="editQPrompt" rows="2" class="form-control" required></textarea>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label class="form-label">Subject</label>
+          <input type="text" name="subject" id="editQSubject" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Chapter</label>
+          <input type="text" name="chapter" id="editQChapter" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Marks</label>
+          <input type="number" name="marks" id="editQMarks" step="0.5" min="0.5" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Difficulty</label>
+          <select name="difficulty" id="editQDifficulty" class="form-control">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+      </div>
+      <div id="editQOptionsWrap" style="display:flex; flex-direction:column; gap: 8px; margin-bottom: 14px;"></div>
+      <div class="form-group">
+        <label class="form-label">Explanation</label>
+        <textarea name="explanation" id="editQExplanation" rows="2" class="form-control"></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="document.getElementById('editBankQModal').style.display='none';" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function switchBankQType(t) {
+    const mcq = document.getElementById('bankMcqArea');
+    const tf = document.getElementById('bankTfArea');
+    const inputs = document.querySelectorAll('.bank-corr-input');
+    if (t === 'true_false') {
+      mcq.style.display = 'none';
+      tf.style.display = 'block';
+    } else {
+      mcq.style.display = 'block';
+      tf.style.display = 'none';
+      inputs.forEach(el => { el.type = (t === 'multiple') ? 'checkbox' : 'radio'; });
+    }
+  }
+
+  function openEditBankModal(qid, prompt, subject, chapter, marks, diff, expl, qtype, optTexts, optCorrects) {
+    document.getElementById('editBankQForm').action = `/teacher/question-bank/{{ bank.id }}/question/${qid}/edit`;
+    document.getElementById('editQPrompt').value = prompt;
+    document.getElementById('editQSubject').value = subject;
+    document.getElementById('editQChapter').value = chapter;
+    document.getElementById('editQMarks').value = marks;
+    document.getElementById('editQDifficulty').value = diff;
+    document.getElementById('editQExplanation').value = expl;
+
+    const wrap = document.getElementById('editQOptionsWrap');
+    wrap.innerHTML = '';
+    const inputType = (qtype === 'multiple') ? 'checkbox' : 'radio';
+    optTexts.forEach((txt, idx) => {
+      const row = document.createElement('div');
+      row.style.display = 'flex';
+      row.style.alignItems = 'center';
+      row.style.gap = '8px';
+
+      const chk = document.createElement('input');
+      chk.type = inputType;
+      chk.name = 'is_correct[]';
+      chk.value = String(idx);
+      chk.checked = !!optCorrects[idx];
+
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.name = 'option_text[]';
+      inp.className = 'form-control';
+      inp.value = txt;
+
+      row.appendChild(chk);
+      row.appendChild(inp);
+      wrap.appendChild(row);
+    });
+
+    document.getElementById('editBankQModal').style.display = 'flex';
+  }
+</script>
+{% endblock %}
