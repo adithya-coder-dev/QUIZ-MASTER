@@ -76,3 +76,23 @@ def test_role_access_control(client, student_user, teacher_user):
     # Teacher CAN access teacher routes
     teacher_dash = client.get('/teacher/dashboard')
     assert teacher_dash.status_code == 200
+
+
+def test_mobile_sidebar_sign_out_link(client, student_user):
+    with client.session_transaction() as sess:
+        sess['user_id'] = student_user.id
+
+    res = client.get('/student/dashboard')
+    assert res.status_code == 200
+    html = res.get_data(as_text=True)
+
+    account_idx = html.find('Account Settings')
+    mobile_logout_idx = html.find('class="nav-link nav-link--logout oui-mobile-only"')
+    assert account_idx != -1
+    assert mobile_logout_idx != -1
+    assert account_idx < mobile_logout_idx
+    assert 'href="/auth/logout"' in html[mobile_logout_idx - 40:mobile_logout_idx + 250]
+    assert 'data-lucide="log-out"' in html[mobile_logout_idx:mobile_logout_idx + 250]
+    assert 'Sign Out' in html[mobile_logout_idx:mobile_logout_idx + 250]
+    assert 'oui-desktop-only' in html
+

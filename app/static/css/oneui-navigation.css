@@ -1,0 +1,235 @@
+/* ==========================================================================
+   QuizMaster — One UI 9.0 Navigation Shell
+   ========================================================================== */
+
+.app-wrapper {
+  display: flex;
+  flex: 1;
+  min-height: 100vh;
+}
+
+/* Desktop Sidebar */
+.app-sidebar {
+  width: var(--sidebar-width);
+  background-color: var(--surface-primary);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: var(--z-sidebar);
+  transition: width var(--dur-component) var(--ease-oneui),
+              transform var(--dur-component) var(--ease-oneui);
+}
+
+.app-sidebar.collapsed {
+  width: var(--sidebar-collapsed-width);
+}
+
+.oui-sidebar-brand {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-5);
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.oui-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-primary);
+  color: var(--accent-on-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.9375rem;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+
+.oui-brand-title {
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.oui-brand-role {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: capitalize;
+}
+
+.sidebar-nav {
+  padding: var(--space-3) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.oui-nav-section {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+  padding: var(--space-3) var(--space-4) var(--space-1);
+}
+
+.oui-nav-divider {
+  height: 1px;
+  background-color: var(--divider);
+  margin: var(--space-3) var(--space-3);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 11px 16px;
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color var(--dur-micro) var(--ease-oneui),
+              color var(--dur-micro) var(--ease-oneui),
+              transform var(--dur-press) var(--ease-press);
+}
+
+.nav-link:hover {
+  color: var(--text-primary);
+  background-color: var(--surface-hover);
+}
+
+.nav-link:active {
+  transform: scale(0.975);
+}
+
+.nav-link.active {
+  color: var(--accent-on-primary);
+  background-color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.nav-link--ai:not(.active) {
+  background-color: var(--success-container);
+  color: var(--success);
+}
+
+.nav-link--logout {
+  color: var(--error);
+  background-color: var(--error-container);
+}
+
+.nav-link--logout:hover,
+.nav-link--logout:focus-visible {
+  color: var(--on-error);
+  background-color: var(--error);
+}
+
+.app-sidebar.collapsed .nav-text,
+.app-sidebar.collapsed .sidebar-header-text,
+.app-sidebar.collapsed .sidebar-badge,
+.app-sidebar.collapsed .oui-nav-section {
+  display: none;
+}
+
+.app-sidebar.collapsed .oui-sidebar-brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.app-sidebar.collapsed .nav-link {
+  justify-content: center;
+  padding: 12px;
+}
+
+.oui-sidebar-footer {
+  padding: var(--space-4);
+  border-top: 1px solid var(--divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.app-sidebar.collapsed .oui-sidebar-footer {
+  flex-direction: column;
+  padding: var(--space-3);
+}
+
+/* Main Content Area */
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background-color: var(--bg-canvas);
+}
+
+.app-header {
+  height: var(--header-height);
+  background-color: var(--bg-canvas);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-7);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.content-container {
+  padding: var(--space-4) var(--space-7) var(--space-8);
+  flex: 1;
+  max-width: var(--content-max-width);
+  width: 100%;
+  margin: 0 auto;
+}
+
+.app-footer {
+  padding: var(--space-5) var(--space-7);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: var(--content-max-width);
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Mobile Bottom Navigation */
+.oui-mobile-nav {
+  display: none;
+}
+
+.oui-mobile-only {
+  display: none;
+}
+
+.oui-sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: var(--scrim);
+  z-index: calc(var(--z-sidebar) - 1);
+  opacity: 0;
+  transition: opacity var(--dur-component) var(--ease-oneui);
+}
+
+.oui-sidebar-backdrop.is-open {
+  display: block;
+  opacity: 1;
+}

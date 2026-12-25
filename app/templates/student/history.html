@@ -1,23 +1,24 @@
 {% extends "base.html" %}
+{% from "components/empty_state.html" import empty_state %}
 
-{% block title %}My Quiz History — Quiz Master{% endblock %}
-{% block page_heading %}Student Examination History & Progress{% endblock %}
+{% block title %}My Quiz History — QuizMaster{% endblock %}
+{% block page_heading %}Results &amp; History{% endblock %}
 
 {% block content %}
-<div style="display:flex; flex-direction:column; gap: 24px;">
+<div class="oui-stack">
 
-  <div class="qm-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
-      <div>
-        <h3 style="font-size: 18px; font-weight: 700;">Complete Assessment Records</h3>
-        <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Persistent database verification of all your examination attempts</p>
-      </div>
-      <a href="{{ url_for('student.browse_quizzes') }}" class="btn btn-primary btn-sm">Take Another Quiz</a>
+  <section class="oui-greeting-banner oui-reveal oui-reveal--1" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap: 16px;">
+    <div>
+      <h1 class="oui-page-title">Examination History</h1>
+      <p class="oui-subtitle" style="margin-top: 4px;">Persistent record of all your completed assessments and scorecards.</p>
     </div>
+    <a href="{{ url_for('student.browse_quizzes') }}" class="oui-btn oui-btn--primary">Take Another Quiz</a>
+  </section>
 
+  <section class="oui-card oui-reveal oui-reveal--2">
     {% if results %}
-    <div class="qm-table-container">
-      <table class="qm-table">
+    <div class="oui-table-wrap">
+      <table class="oui-table">
         <thead>
           <tr>
             <th>Quiz Title</th>
@@ -26,34 +27,34 @@
             <th>Percentage</th>
             <th>Outcome</th>
             <th>Time Taken</th>
-            <th>Date & Time</th>
-            <th style="text-align: right;">Official Documents</th>
+            <th>Date (UTC)</th>
+            <th style="text-align: right;">Documents</th>
           </tr>
         </thead>
         <tbody>
           {% for r in results %}
           <tr>
             <td style="font-weight: 600;">{{ r.quiz.title }}</td>
-            <td><span class="badge badge-primary">{{ r.quiz.subject }}</span></td>
+            <td><span class="oui-pill oui-pill--accent">{{ r.quiz.subject }}</span></td>
             <td><b>{{ r.score_obtained }}</b> / {{ r.maximum_score }}</td>
             <td><b>{{ r.percentage }}%</b></td>
             <td>
               {% if r.is_passed %}
-                <span class="badge badge-success">Passed</span>
+                <span class="oui-pill oui-pill--success">Passed</span>
               {% else %}
-                <span class="badge badge-danger">Failed</span>
+                <span class="oui-pill oui-pill--error">Failed</span>
               {% endif %}
             </td>
-            <td style="font-family: monospace; font-size: 12px;">{{ time_taken_map.get(r.id, '-') }}</td>
-            <td>{{ r.completed_at.strftime("%Y-%m-%d %H:%M UTC") }}</td>
-            <td style="text-align: right; display:flex; justify-content:flex-end; gap: 8px;">
-              <a href="{{ url_for('student.view_result', result_id=r.id) }}" class="btn btn-secondary btn-sm">
-                <span>Scorecard</span>
-              </a>
-              <a href="{{ url_for('student.download_result_pdf', result_id=r.id) }}" class="btn btn-secondary btn-sm" title="Download ReportLab Generated PDF">
-                <i data-lucide="file-text" style="width: 14px; height: 14px;"></i>
-                <span>PDF</span>
-              </a>
+            <td class="oui-caption" style="font-family: monospace;">{{ time_taken_map.get(r.id, '-') }}</td>
+            <td class="oui-caption">{{ r.completed_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            <td style="text-align: right;">
+              <div style="display:inline-flex; gap: 6px;">
+                <a href="{{ url_for('student.view_result', result_id=r.id) }}" class="oui-btn oui-btn--secondary oui-btn--sm">Scorecard</a>
+                <a href="{{ url_for('student.download_result_pdf', result_id=r.id) }}" class="oui-btn oui-btn--secondary oui-btn--sm" title="Download PDF">
+                  <i data-lucide="file-text" style="width: 14px; height: 14px;"></i>
+                  <span>PDF</span>
+                </a>
+              </div>
             </td>
           </tr>
           {% endfor %}
@@ -61,16 +62,15 @@
       </table>
     </div>
     {% else %}
-    <div style="text-align: center; padding: 48px 20px; color: var(--text-muted);">
-      <i data-lucide="history" style="width: 44px; height: 44px; opacity: 0.4; margin-bottom: 14px;"></i>
-      <h4 style="font-size: 16px; font-weight: 600;">No Examination History Yet</h4>
-      <p style="font-size: 13px; margin-top: 4px;">Completed examinations and official scorecards will be permanently logged here.</p>
-      <a href="{{ url_for('student.browse_quizzes') }}" class="btn btn-primary" style="margin-top: 18px;">
-        <span>Browse Available Quizzes</span>
-      </a>
-    </div>
+      {{ empty_state(
+        icon='history',
+        title='No examination history yet',
+        description='Completed examinations and official scorecards will be permanently logged here.',
+        cta_text='Browse Available Quizzes',
+        cta_url=url_for('student.browse_quizzes')
+      ) }}
     {% endif %}
-  </div>
+  </section>
 
 </div>
 {% endblock %}

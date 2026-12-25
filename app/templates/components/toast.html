@@ -1,0 +1,12 @@
+<div class="oui-toast-stack toast-container" id="toastContainer" aria-live="polite">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="oui-toast oui-toast--{{ category }} toast-card toast-{{ category }}" role="status">
+          <span>{{ message }}</span>
+          <button type="button" class="oui-toast__close" onclick="this.parentElement.remove()" aria-label="Dismiss notification">✕</button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+</div>

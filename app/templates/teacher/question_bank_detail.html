@@ -1,137 +1,149 @@
 {% extends "base.html" %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/modal.html" import modal_dialog %}
 
-{% block title %}{{ bank.name }} — Question Bank — Quiz Master{% endblock %}
-{% block page_heading %}Question Bank: {{ bank.name }}{% endblock %}
+{% block title %}{{ bank.name }} — Question Bank — QuizMaster{% endblock %}
+{% block page_heading %}Question Bank{% endblock %}
 
 {% block content %}
-<div style="max-width: 1120px; margin: 0 auto; display:flex; flex-direction:column; gap: 20px;">
+<div class="oui-stack">
 
-  <!-- Bank Header & Actions -->
-  <div class="qm-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 14px;">
+  <!-- Bank Header -->
+  <section class="oui-card oui-card--hero oui-reveal oui-reveal--1" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px;">
     <div>
-      <div style="display:flex; align-items:center; gap: 8px;">
-        <span class="badge badge-primary">{{ bank.subject }}</span>
-        <span class="badge badge-success">{{ bank.questions|length }} Total Questions</span>
+      <div style="display:flex; align-items:center; gap: 8px; margin-bottom: 8px;">
+        <span class="oui-pill oui-pill--accent">{{ bank.subject }}</span>
+        <span class="oui-pill oui-pill--success">{{ bank.questions|length }} Questions</span>
       </div>
-      <h2 style="font-size: 20px; font-weight: 800; margin-top: 6px;">{{ bank.name }}</h2>
-      <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">{{ bank.description or 'Reusable curriculum question repository.' }}</p>
+      <h1 class="oui-page-title">{{ bank.name }}</h1>
+      <p class="oui-subtitle" style="margin-top: 4px;">{{ bank.description or 'Reusable curriculum question repository.' }}</p>
     </div>
 
-    <div style="display:flex; gap: 10px; flex-wrap:wrap;">
-      <a href="{{ url_for('teacher.question_banks') }}" class="btn btn-secondary btn-sm">
-        <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i>
+    <div style="display:flex; gap: 8px; flex-wrap:wrap;">
+      <a href="{{ url_for('teacher.question_banks') }}" class="oui-btn oui-btn--secondary oui-btn--sm">
+        <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
         <span>All Banks</span>
       </a>
-      <button onclick="document.getElementById('importQuizModal').style.display='flex';" class="btn btn-secondary btn-sm">
-        <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+      <button type="button" onclick="OneUIModal.open('importQuizModal')" class="oui-btn oui-btn--secondary oui-btn--sm">
+        <i data-lucide="download" style="width: 15px; height: 15px;"></i>
         <span>Import from Quiz</span>
       </button>
-      <button onclick="document.getElementById('addBankQuestionBox').scrollIntoView({behavior:'smooth'});" class="btn btn-primary btn-sm">
-        <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+      <button type="button" onclick="document.getElementById('addBankQuestionBox').scrollIntoView({behavior:'smooth'});" class="oui-btn oui-btn--primary oui-btn--sm">
+        <i data-lucide="plus" style="width: 15px; height: 15px;"></i>
         <span>Add Question</span>
       </button>
     </div>
-  </div>
+  </section>
 
   <!-- Filter Bar -->
-  <div class="qm-card" style="padding: 14px 20px;">
-    <form method="GET" action="{{ url_for('teacher.question_bank_detail', bank_id=bank.id) }}" style="display:flex; gap: 12px; flex-wrap:wrap; align-items:center;">
-      <input type="text" name="q" value="{{ current_search }}" class="form-control" placeholder="Search questions..." style="flex:1; min-width: 200px;">
-      <select name="subject" class="form-control" style="width:auto;" onchange="this.form.submit()">
+  <section class="oui-card oui-card--compact oui-reveal oui-reveal--2">
+    <form method="GET" action="{{ url_for('teacher.question_bank_detail', bank_id=bank.id) }}" style="display:flex; gap: 10px; flex-wrap:wrap; align-items:center;">
+      <input type="text" name="q" value="{{ current_search }}" class="oui-input" placeholder="Search questions..." style="flex:1; min-width: 200px;">
+      <select name="subject" class="oui-input" style="width:auto;" onchange="this.form.submit()">
         <option value="">All Subjects</option>
         {% for s in subjects %}
           <option value="{{ s }}" {% if current_subject == s %}selected{% endif %}>{{ s }}</option>
         {% endfor %}
       </select>
-      <select name="chapter" class="form-control" style="width:auto;" onchange="this.form.submit()">
+      <select name="chapter" class="oui-input" style="width:auto;" onchange="this.form.submit()">
         <option value="">All Chapters</option>
         {% for c in chapters %}
           <option value="{{ c }}" {% if current_chapter == c %}selected{% endif %}>{{ c }}</option>
         {% endfor %}
       </select>
-      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      <button type="submit" class="oui-btn oui-btn--primary oui-btn--sm">Filter</button>
       {% if current_search or current_subject or current_chapter %}
-      <a href="{{ url_for('teacher.question_bank_detail', bank_id=bank.id) }}" class="btn btn-secondary btn-sm">Reset</a>
+        <a href="{{ url_for('teacher.question_bank_detail', bank_id=bank.id) }}" class="oui-btn oui-btn--secondary oui-btn--sm">Reset</a>
       {% endif %}
     </form>
-  </div>
+  </section>
 
-  <!-- Questions List -->
-  <div class="qm-card">
-    <h3 style="font-size: 17px; font-weight: 700; margin-bottom: 16px;">Stored Questions ({{ questions|length }})</h3>
+  <!-- Stored Questions -->
+  <section class="oui-card oui-reveal oui-reveal--3">
+    <div class="oui-card-header">
+      <div>
+        <h2 class="oui-card-title">Stored Questions ({{ questions|length }})</h2>
+        <p class="oui-caption" style="margin-top: 2px;">Edit or remove items from this repository</p>
+      </div>
+    </div>
 
     {% if questions %}
     <div style="display:flex; flex-direction:column; gap: 14px;">
       {% for q in questions %}
-      <div style="background-color: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 16px;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 12px; margin-bottom: 10px;">
-          <div>
+      <div class="oui-card oui-card--compact oui-card--tonal">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 12px; flex-wrap:wrap; margin-bottom: 10px;">
+          <div style="flex: 1; min-width: 220px;">
             <div style="display:flex; gap: 6px; flex-wrap:wrap; margin-bottom: 6px;">
-              {% if q.subject %}<span class="badge badge-primary">{{ q.subject }}</span>{% endif %}
-              {% if q.chapter %}<span class="badge badge-warning">{{ q.chapter }}</span>{% endif %}
-              <span class="badge badge-success">{{ q.question_type|replace('_', ' ')|upper }}</span>
-              <span class="badge badge-primary">{{ q.marks }}m</span>
+              {% if q.subject %}<span class="oui-pill oui-pill--accent">{{ q.subject }}</span>{% endif %}
+              {% if q.chapter %}<span class="oui-pill oui-pill--warning">{{ q.chapter }}</span>{% endif %}
+              <span class="oui-pill oui-pill--success">{{ q.question_type|replace('_', ' ')|upper }}</span>
+              <span class="oui-pill oui-pill--neutral">{{ q.marks }}m</span>
             </div>
-            <div style="font-size: 15px; font-weight: 700;">{{ q.prompt }}</div>
+            <div style="font-size: 0.9375rem; font-weight: 700;">{{ q.prompt }}</div>
           </div>
 
           <div style="display:flex; gap: 6px; flex-shrink:0;">
-            <button type="button" onclick='openEditBankModal({{ q.id }}, {{ q.prompt|tojson }}, {{ (q.subject or bank.subject)|tojson }}, {{ (q.chapter or "")|tojson }}, {{ q.marks }}, {{ q.difficulty|tojson }}, {{ (q.explanation or "")|tojson }}, {{ q.question_type|tojson }}, {{ q.options|map(attribute="option_text")|list|tojson }}, {{ q.options|map(attribute="is_correct")|list|tojson }})' class="btn btn-secondary btn-sm" title="Edit Question">
-              <i data-lucide="edit-2" style="width: 13px; height: 13px;"></i>
+            <button type="button" onclick='openEditBankModal({{ q.id }}, {{ q.prompt|tojson }}, {{ (q.subject or bank.subject)|tojson }}, {{ (q.chapter or "")|tojson }}, {{ q.marks }}, {{ q.difficulty|tojson }}, {{ (q.explanation or "")|tojson }}, {{ q.question_type|tojson }}, {{ q.options|map(attribute="option_text")|list|tojson }}, {{ q.options|map(attribute="is_correct")|list|tojson }})' class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" title="Edit Question" aria-label="Edit Question">
+              <i data-lucide="edit-2" style="width: 14px; height: 14px;"></i>
             </button>
-            <form method="POST" action="{{ url_for('teacher.delete_bank_question', bank_id=bank.id, question_id=q.id) }}" onsubmit="return confirm('Remove this question from the Question Bank?');" style="display:inline;">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-danger btn-sm" title="Remove from Bank">
-                <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
-              </button>
-            </form>
+            <button type="button"
+                    class="oui-btn oui-btn--danger oui-btn--icon oui-btn--sm"
+                    title="Remove from Bank"
+                    aria-label="Remove Question"
+                    onclick="openDeleteBankQModal('{{ url_for('teacher.delete_bank_question', bank_id=bank.id, question_id=q.id) }}')">
+              <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+            </button>
           </div>
         </div>
 
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-bottom: 8px;">
           {% for opt in q.options %}
-          <div style="padding: 8px 12px; border-radius: 8px; font-size: 13px; {% if opt.is_correct %}background-color: rgba(16, 185, 129, 0.12); border: 1px solid var(--success); font-weight:600;{% else %}background-color: var(--bg-main); border: 1px solid var(--border-subtle); color: var(--text-muted);{% endif %}">
+          <div style="padding: 9px 12px; border-radius: var(--radius-xs); font-size: 0.8125rem;
+            {% if opt.is_correct %}background-color: var(--success-container); color: var(--text-primary); font-weight:600;
+            {% else %}background-color: var(--surface-primary); color: var(--text-secondary);{% endif %}">
             {{ opt.option_text }} {% if opt.is_correct %}<span style="color:var(--success);">(Correct)</span>{% endif %}
           </div>
           {% endfor %}
         </div>
 
         {% if q.explanation %}
-        <div style="font-size: 12px; color: var(--text-muted);"><b>Explanation:</b> {{ q.explanation }}</div>
+        <div class="oui-caption"><b>Explanation:</b> {{ q.explanation }}</div>
         {% endif %}
       </div>
       {% endfor %}
     </div>
     {% else %}
-    <div style="text-align:center; padding: 36px 16px; color: var(--text-muted); font-size: 13px;">
-      No questions match the selected filters. Add a question manually below or import from one of your quizzes.
-    </div>
+      {{ empty_state(
+        icon='search',
+        title='No matching questions',
+        description='Add a question manually below or import from one of your existing quizzes.'
+      ) }}
     {% endif %}
-  </div>
+  </section>
 
   <!-- Add Question Manually to Bank -->
-  <div class="qm-card" id="addBankQuestionBox">
-    <h3 style="font-size: 17px; font-weight: 700; margin-bottom: 16px;">Add Reusable Question to Bank</h3>
+  <section class="oui-card oui-reveal oui-reveal--4" id="addBankQuestionBox">
+    <h2 class="oui-card-title" style="margin-bottom: 16px;">Add Reusable Question to Bank</h2>
     <form method="POST" action="{{ url_for('teacher.add_question_to_bank', bank_id=bank.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div class="form-group">
         <label class="form-label">Question Prompt *</label>
-        <textarea name="prompt" rows="2" class="form-control" required placeholder="Enter question text..."></textarea>
+        <textarea name="prompt" rows="2" class="oui-input" required placeholder="Enter question text..."></textarea>
       </div>
 
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;">
         <div class="form-group">
           <label class="form-label">Subject</label>
-          <input type="text" name="subject" class="form-control" value="{{ bank.subject }}">
+          <input type="text" name="subject" class="oui-input" value="{{ bank.subject }}">
         </div>
         <div class="form-group">
           <label class="form-label">Chapter</label>
-          <input type="text" name="chapter" class="form-control" placeholder="e.g. Chapter 1">
+          <input type="text" name="chapter" class="oui-input" placeholder="e.g. Chapter 1">
         </div>
         <div class="form-group">
           <label class="form-label">Question Type</label>
-          <select name="question_type" id="bankQType" class="form-control" onchange="switchBankQType(this.value)">
+          <select name="question_type" id="bankQType" class="oui-input" onchange="switchBankQType(this.value)">
             <option value="single">MCQ (Single Correct)</option>
             <option value="multiple">Multiple Select</option>
             <option value="true_false">True / False</option>
@@ -139,11 +151,11 @@
         </div>
         <div class="form-group">
           <label class="form-label">Marks</label>
-          <input type="number" name="marks" class="form-control" value="1.0" step="0.5" min="0.5">
+          <input type="number" name="marks" class="oui-input" value="1.0" step="0.5" min="0.5">
         </div>
         <div class="form-group">
           <label class="form-label">Difficulty</label>
-          <select name="difficulty" class="form-control">
+          <select name="difficulty" class="oui-input">
             <option value="easy">Easy</option>
             <option value="medium" selected>Medium</option>
             <option value="hard">Hard</option>
@@ -151,92 +163,88 @@
         </div>
       </div>
 
-      <div id="bankMcqArea" style="background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 10px; margin-bottom: 14px;">
-        <div style="font-size: 12px; font-weight: 700; margin-bottom: 10px; color: var(--text-muted);">Options (select correct answer)</div>
+      <div id="bankMcqArea" class="oui-card oui-card--compact oui-card--tonal" style="margin-bottom: 14px;">
+        <div class="oui-caption" style="font-weight: 700; margin-bottom: 10px;">Options (Select correct answer)</div>
         <div id="bankOptionsList" style="display:flex; flex-direction:column; gap: 8px;">
           {% for i in range(4) %}
           <div style="display:flex; align-items:center; gap: 8px;">
-            <input type="radio" name="is_correct[]" value="{{ i }}" {% if i == 0 %}checked{% endif %} class="bank-corr-input" style="accent-color: var(--success);">
-            <input type="text" name="option_text[]" class="form-control" placeholder="Option {{ ['A','B','C','D'][i] }}" {% if i < 2 %}required{% endif %}>
+            <input type="radio" name="is_correct[]" value="{{ i }}" {% if i == 0 %}checked{% endif %} class="bank-corr-input" style="width:18px; height:18px; accent-color: var(--success);">
+            <input type="text" name="option_text[]" class="oui-input" placeholder="Option {{ ['A','B','C','D'][i] }}" {% if i < 2 %}required{% endif %}>
           </div>
           {% endfor %}
         </div>
       </div>
 
-      <div id="bankTfArea" style="display:none; background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 10px; margin-bottom: 14px;">
-        <label style="margin-right: 16px;"><input type="radio" name="tf_answer" value="true" checked> True</label>
-        <label><input type="radio" name="tf_answer" value="false"> False</label>
+      <div id="bankTfArea" class="oui-card oui-card--compact oui-card--tonal" style="display:none; margin-bottom: 14px;">
+        <label style="margin-right: 16px; font-weight: 600;"><input type="radio" name="tf_answer" value="true" checked> True</label>
+        <label style="font-weight: 600;"><input type="radio" name="tf_answer" value="false"> False</label>
       </div>
 
       <div class="form-group">
         <label class="form-label">Explanation</label>
-        <textarea name="explanation" rows="2" class="form-control" placeholder="Concise explanation..."></textarea>
+        <textarea name="explanation" rows="2" class="oui-input" placeholder="Concise explanation..."></textarea>
       </div>
 
-      <button type="submit" class="btn btn-primary">Save to Question Bank</button>
+      <button type="submit" class="oui-btn oui-btn--primary">Save to Question Bank</button>
     </form>
-  </div>
+  </section>
 
 </div>
 
 <!-- Import from Quiz Modal -->
-<div id="importQuizModal" class="modal-backdrop" style="display:none;">
-  <div class="qm-card" style="max-width: 480px; width: 100%;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
-      <h3 style="font-size: 17px; font-weight: 700;">Import Questions from Existing Quiz</h3>
-      <button onclick="document.getElementById('importQuizModal').style.display='none';" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">✕</button>
+{% call modal_dialog('importQuizModal', 'Import Questions from Existing Quiz') %}
+  <form method="POST" action="{{ url_for('teacher.import_quiz_questions_to_bank', bank_id=bank.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label class="form-label">Select Source Quiz</label>
+      <select name="source_quiz_id" class="oui-input" required>
+        <option value="">-- Choose a quiz --</option>
+        {% for qz in teacher_quizzes %}
+          <option value="{{ qz.id }}">{{ qz.title }} ({{ qz.subject }} • {{ qz.questions|length }} questions)</option>
+        {% endfor %}
+      </select>
     </div>
-    <form method="POST" action="{{ url_for('teacher.import_quiz_questions_to_bank', bank_id=bank.id) }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="form-group">
-        <label class="form-label">Select Source Quiz</label>
-        <select name="source_quiz_id" class="form-control" required>
-          <option value="">-- Choose a quiz --</option>
-          {% for qz in teacher_quizzes %}
-            <option value="{{ qz.id }}">{{ qz.title }} ({{ qz.subject }} • {{ qz.questions|length }} questions)</option>
-          {% endfor %}
-        </select>
-      </div>
-      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
-        Existing questions will be linked to this Question Bank without creating duplicate records.
-      </p>
-      <div style="display:flex; justify-content:flex-end; gap: 10px;">
-        <button type="button" onclick="document.getElementById('importQuizModal').style.display='none';" class="btn btn-secondary">Cancel</button>
-        <button type="submit" class="btn btn-primary">Import Questions</button>
-      </div>
-    </form>
-  </div>
-</div>
+    <p class="oui-caption" style="margin-bottom: 18px;">
+      Existing questions will be linked to this Question Bank without creating duplicate records.
+    </p>
+    <div class="oui-modal__actions">
+      <button type="button" onclick="OneUIModal.close('importQuizModal')" class="oui-btn oui-btn--secondary">Cancel</button>
+      <button type="submit" class="oui-btn oui-btn--primary">Import Questions</button>
+    </div>
+  </form>
+{% endcall %}
 
 <!-- Edit Bank Question Modal -->
-<div id="editBankQModal" class="modal-backdrop" style="display:none;">
-  <div class="qm-card" style="max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
-      <h3 style="font-size: 17px; font-weight: 700;">Edit Question</h3>
-      <button onclick="document.getElementById('editBankQModal').style.display='none';" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">✕</button>
+<div class="oui-modal-backdrop" id="editBankQModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="editBankQModalTitle">
+  <div class="oui-modal" style="max-width: 600px; max-height: 90vh; overflow-y: auto;">
+    <div class="oui-modal__header">
+      <h3 class="oui-section-title" id="editBankQModalTitle">Edit Question</h3>
+      <button type="button" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" onclick="OneUIModal.close('editBankQModal')" aria-label="Close">
+        <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+      </button>
     </div>
     <form id="editBankQForm" method="POST" action="">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="form-group">
         <label class="form-label">Question Prompt *</label>
-        <textarea name="prompt" id="editQPrompt" rows="2" class="form-control" required></textarea>
+        <textarea name="prompt" id="editQPrompt" rows="2" class="oui-input" required></textarea>
       </div>
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div class="oui-grid-2" style="gap: 12px;">
         <div class="form-group">
           <label class="form-label">Subject</label>
-          <input type="text" name="subject" id="editQSubject" class="form-control">
+          <input type="text" name="subject" id="editQSubject" class="oui-input">
         </div>
         <div class="form-group">
           <label class="form-label">Chapter</label>
-          <input type="text" name="chapter" id="editQChapter" class="form-control">
+          <input type="text" name="chapter" id="editQChapter" class="oui-input">
         </div>
         <div class="form-group">
           <label class="form-label">Marks</label>
-          <input type="number" name="marks" id="editQMarks" step="0.5" min="0.5" class="form-control">
+          <input type="number" name="marks" id="editQMarks" step="0.5" min="0.5" class="oui-input">
         </div>
         <div class="form-group">
           <label class="form-label">Difficulty</label>
-          <select name="difficulty" id="editQDifficulty" class="form-control">
+          <select name="difficulty" id="editQDifficulty" class="oui-input">
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>
             <option value="hard">Hard</option>
@@ -246,19 +254,36 @@
       <div id="editQOptionsWrap" style="display:flex; flex-direction:column; gap: 8px; margin-bottom: 14px;"></div>
       <div class="form-group">
         <label class="form-label">Explanation</label>
-        <textarea name="explanation" id="editQExplanation" rows="2" class="form-control"></textarea>
+        <textarea name="explanation" id="editQExplanation" rows="2" class="oui-input"></textarea>
       </div>
-      <div style="display:flex; justify-content:flex-end; gap: 10px;">
-        <button type="button" onclick="document.getElementById('editBankQModal').style.display='none';" class="btn btn-secondary">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save Changes</button>
+      <div class="oui-modal__actions">
+        <button type="button" onclick="OneUIModal.close('editBankQModal')" class="oui-btn oui-btn--secondary">Cancel</button>
+        <button type="submit" class="oui-btn oui-btn--primary">Save Changes</button>
       </div>
     </form>
   </div>
 </div>
+
+<!-- Delete Bank Question Confirmation -->
+{% call modal_dialog('deleteBankQModal', 'Remove Question') %}
+  <p style="margin-bottom: 20px;">Remove this question from the Question Bank?</p>
+  <form method="POST" id="deleteBankQForm" action="">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="oui-modal__actions">
+      <button type="button" class="oui-btn oui-btn--secondary" onclick="OneUIModal.close('deleteBankQModal')">Cancel</button>
+      <button type="submit" class="oui-btn oui-btn--danger">Remove</button>
+    </div>
+  </form>
+{% endcall %}
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
+  function openDeleteBankQModal(actionUrl) {
+    document.getElementById('deleteBankQForm').action = actionUrl;
+    OneUIModal.open('deleteBankQModal');
+  }
+
   function switchBankQType(t) {
     const mcq = document.getElementById('bankMcqArea');
     const tf = document.getElementById('bankTfArea');
@@ -296,11 +321,14 @@
       chk.name = 'is_correct[]';
       chk.value = String(idx);
       chk.checked = !!optCorrects[idx];
+      chk.style.width = '18px';
+      chk.style.height = '18px';
+      chk.style.accentColor = 'var(--accent-primary)';
 
       const inp = document.createElement('input');
       inp.type = 'text';
       inp.name = 'option_text[]';
-      inp.className = 'form-control';
+      inp.className = 'oui-input';
       inp.value = txt;
 
       row.appendChild(chk);
@@ -308,7 +336,7 @@
       wrap.appendChild(row);
     });
 
-    document.getElementById('editBankQModal').style.display = 'flex';
+    OneUIModal.open('editBankQModal');
   }
 </script>
 {% endblock %}

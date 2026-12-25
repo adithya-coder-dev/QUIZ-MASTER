@@ -1,303 +1,492 @@
 {% extends "base.html" %}
+{% from "components/stat_card.html" import stat_card %}
+{% from "components/empty_state.html" import empty_state %}
 
-{% block title %}Instructor Dashboard — Quiz Master{% endblock %}
-{% block page_heading %}Instructor Analytics & Dashboard{% endblock %}
+{% block title %}Instructor Dashboard — QuizMaster{% endblock %}
+{% block page_heading %}Instructor Hub{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/teacher-dashboard.css') }}">
+{% endblock %}
 
 {% block content %}
-<div style="display:flex; flex-direction:column; gap: 28px;">
+<div class="oui-stack">
 
-  <!-- Quick Action & Greeting Banner -->
-  <div class="qm-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px;">
+  <!-- Friendly One UI Greeting Header -->
+  <section class="oui-greeting-banner oui-reveal oui-reveal--1">
     <div>
-      <h2 style="font-size: 20px; font-weight: 800;">Instructor Workspace</h2>
-      <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Design quizzes, run real-time assessments, and monitor cohort score analytics</p>
+      <div class="oui-greeting-date" id="teacherGreetingDate">Instructor Workspace</div>
+      <h1 class="oui-page-title">
+        <span id="teacherGreetingSalutation">Welcome back</span>, {{ current_user.full_name.split(' ')[0] }}
+      </h1>
+      <p class="oui-subtitle" style="margin-top: 4px;">
+        Manage your assessments, monitor cohort performance, and generate quizzes.
+      </p>
     </div>
-    <div style="display:flex; gap: 10px;">
-      <a href="{{ url_for('teacher.create_quiz') }}" class="btn btn-primary">
-        <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
-        <span>Create New Quiz</span>
-      </a>
-      <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="btn btn-secondary" style="border-color: rgba(16, 185, 129, 0.45); color: #34d399;">
+
+    <div class="oui-greeting-actions">
+      <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="oui-btn oui-btn--tonal">
         <i data-lucide="sparkles" style="width: 16px; height: 16px;"></i>
         <span>Generate AI Quiz</span>
       </a>
+      <a href="{{ url_for('teacher.create_quiz') }}" class="oui-btn oui-btn--primary">
+        <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+        <span>Create Quiz</span>
+      </a>
     </div>
-  </div>
+  </section>
 
-  <!-- Real Metric Cards -->
-  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-    <div class="metric-card">
-      <div class="metric-label">Total Quizzes</div>
-      <div class="metric-number">{{ total_quizzes }}</div>
-      <div style="font-size: 12px; color: var(--text-muted);">{{ published_quizzes }} active, {{ draft_quizzes }} draft</div>
+  <!-- Device Care / Health-Inspired Statistics Grid -->
+  <section class="oui-grid-stats" aria-label="Key Performance Metrics">
+    {{ stat_card(
+      label='Total Quizzes',
+      value=total_quizzes,
+      subtitle=published_quizzes|string ~ ' active • ' ~ draft_quizzes|string ~ ' draft',
+      icon='layers',
+      tone='accent',
+      delay_index=1
+    ) }}
+    {{ stat_card(
+      label='Student Submissions',
+      value=total_attempts,
+      subtitle='Evaluated quiz attempts',
+      icon='check-circle-2',
+      tone='success',
+      delay_index=2
+    ) }}
+    {{ stat_card(
+      label='Average Performance',
+      value=avg_score,
+      subtitle='Overall cohort score',
+      icon='trending-up',
+      tone='warning',
+      suffix='%',
+      delay_index=3
+    ) }}
+    {{ stat_card(
+      label='Participating Students',
+      value=distinct_students,
+      subtitle='Unique examinees',
+      icon='users',
+      tone='accent',
+      delay_index=4
+    ) }}
+  </section>
+
+  <!-- Quick Panel-Inspired Actions -->
+  <section class="oui-reveal oui-reveal--2" aria-label="Quick Actions">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-3);">
+      <h2 class="oui-section-title">Quick Actions</h2>
+      <span class="oui-caption">Shortcuts</span>
     </div>
 
-    <div class="metric-card">
-      <div class="metric-label">Student Submissions</div>
-      <div class="metric-number" style="color: var(--accent-primary);">{{ total_attempts }}</div>
-      <div style="font-size: 12px; color: var(--text-muted);">Evaluated in persistent database</div>
-    </div>
-
-    <div class="metric-card">
-      <div class="metric-label">Cohort Average</div>
-      <div class="metric-number" style="color: var(--success);">{{ avg_score }}%</div>
-      <div style="font-size: 12px; color: var(--text-muted);">Overall grade performance</div>
-    </div>
-
-    <div class="metric-card">
-      <div class="metric-label">Participating Students</div>
-      <div class="metric-number">{{ distinct_students }}</div>
-      <div style="font-size: 12px; color: var(--text-muted);">Unique examinees</div>
-    </div>
-  </div>
-
-  <!-- Analytics Chart & Recent Quizzes Grid -->
-  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px;">
-    
-    <!-- Real Chart.js Performance Distribution -->
-    <div class="qm-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+    <div class="oui-quick-grid">
+      <a href="{{ url_for('teacher.create_quiz') }}" class="oui-quick-tile oui-quick-tile--featured oui-quick-tile--wide">
+        <span class="oui-icon-box oui-icon-box--circle" style="background-color: var(--accent-primary); color: var(--accent-on-primary);">
+          <i data-lucide="plus" style="width: 20px; height: 20px;"></i>
+        </span>
         <div>
-          <h3 style="font-size: 16px; font-weight: 700;">Student Score Distribution</h3>
-          <p style="font-size: 12px; color: var(--text-muted);">Real submissions categorized by mastery grade bands</p>
+          <div class="oui-quick-tile__title">Create New Quiz</div>
+          <div class="oui-quick-tile__sub">Author questions, timing &amp; pass criteria</div>
         </div>
-        <span class="badge badge-primary">Chart.js</span>
+      </a>
+
+      <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="oui-quick-tile">
+        <span class="oui-icon-box oui-icon-box--circle oui-icon-box--success">
+          <i data-lucide="sparkles" style="width: 20px; height: 20px;"></i>
+        </span>
+        <div>
+          <div class="oui-quick-tile__title">Generate AI Quiz</div>
+          <div class="oui-quick-tile__sub">From topic or PDF notes</div>
+        </div>
+      </a>
+
+      <a href="{{ url_for('teacher.list_quizzes') }}" class="oui-quick-tile">
+        <span class="oui-icon-box oui-icon-box--circle oui-icon-box--accent">
+          <i data-lucide="file-question" style="width: 20px; height: 20px;"></i>
+        </span>
+        <div>
+          <div class="oui-quick-tile__title">Manage Quizzes</div>
+          <div class="oui-quick-tile__sub">{{ total_quizzes }} total assessments</div>
+        </div>
+      </a>
+
+      <a href="{{ url_for('teacher.question_banks') }}" class="oui-quick-tile">
+        <span class="oui-icon-box oui-icon-box--circle oui-icon-box--warning">
+          <i data-lucide="database" style="width: 20px; height: 20px;"></i>
+        </span>
+        <div>
+          <div class="oui-quick-tile__title">Question Bank</div>
+          <div class="oui-quick-tile__sub">Reusable item library</div>
+        </div>
+      </a>
+
+      <a href="{{ url_for('ai.hub') }}" class="oui-quick-tile">
+        <span class="oui-icon-box oui-icon-box--circle oui-icon-box--neutral">
+          <i data-lucide="wand-2" style="width: 20px; height: 20px;"></i>
+        </span>
+        <div>
+          <div class="oui-quick-tile__title">AI Studio</div>
+          <div class="oui-quick-tile__sub">PDF &amp; MCQ assistant</div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- Score Distribution Chart & Created Quizzes -->
+  <section class="oui-grid-asym oui-reveal oui-reveal--3">
+    <!-- Score Distribution Card -->
+    <div class="oui-card">
+      <div class="oui-card-header">
+        <div>
+          <h2 class="oui-card-title">Score Distribution</h2>
+          <p class="oui-caption" style="margin-top: 2px;">Submissions grouped by mastery grade band</p>
+        </div>
+        <span class="oui-pill oui-pill--accent">Analytics</span>
       </div>
 
-      <div style="height: 250px; position:relative;">
+      <div style="height: 260px; position: relative;">
         <canvas id="scoreDistributionChart"></canvas>
       </div>
     </div>
 
-    <!-- Active Created Quizzes List -->
-    <div class="qm-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+    <!-- Your Created Quizzes (Grouped List) -->
+    <div class="oui-card" style="display:flex; flex-direction:column;">
+      <div class="oui-card-header" style="margin-bottom: var(--space-3);">
         <div>
-          <h3 style="font-size: 16px; font-weight: 700;">Your Created Quizzes</h3>
-          <p style="font-size: 12px; color: var(--text-muted);">Manage configurations, questions, and publication state</p>
+          <h2 class="oui-card-title">Your Created Quizzes</h2>
+          <p class="oui-caption" style="margin-top: 2px;">Recent assessments &amp; publication status</p>
         </div>
-        <a href="{{ url_for('teacher.list_quizzes') }}" class="btn btn-secondary btn-sm">View All</a>
+        <a href="{{ url_for('teacher.list_quizzes') }}" class="oui-btn oui-btn--secondary oui-btn--sm">View All</a>
       </div>
 
       {% if quiz_summaries %}
-      <div style="display:flex; flex-direction:column; gap: 10px;">
-        {% for item in quiz_summaries %}
-        {% set q = item.quiz %}
-        <div style="background-color: var(--bg-surface-elevated); padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center; gap: 12px;">
-          <div>
-            <div style="font-size: 14px; font-weight: 700;">{{ q.title }}</div>
-            <div style="font-size: 12px; color: var(--text-muted); display:flex; gap: 8px; flex-wrap:wrap; margin-top: 2px;">
-              <span>{{ q.subject }}</span>
-              {% if q.chapter %}<span>• {{ q.chapter }}</span>{% endif %}
-              <span>• {{ q.questions|length }} questions</span>
-              <span>• {{ item.attempts }} attempts ({{ item.avg_score }}% avg)</span>
-              <span>•</span>
-              <span style="color: {% if q.is_published %}var(--success){% else %}var(--warning){% endif %}; font-weight: 600;">
-                {{ 'Published' if q.is_published else 'Draft' }}
+        <div class="oui-group-list oui-group-list--inset">
+          {% for item in quiz_summaries %}
+            {% set q = item.quiz %}
+            <div class="oui-group-item">
+              <div class="oui-group-item__main">
+                <span class="oui-icon-box oui-icon-box--sm oui-icon-box--{{ 'success' if q.is_published else 'warning' }}">
+                  <i data-lucide="{{ 'check-circle' if q.is_published else 'file-edit' }}" style="width: 17px; height: 17px;"></i>
+                </span>
+                <div class="oui-group-item__text">
+                  <div class="oui-group-item__title">{{ q.title }}</div>
+                  <div class="oui-group-item__meta">
+                    <span>{{ q.subject }}</span>
+                    {% if q.chapter %}<span>• {{ q.chapter }}</span>{% endif %}
+                    <span>• {{ q.questions|length }} Qs</span>
+                    <span>• {{ item.attempts }} attempts ({{ item.avg_score }}%)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="oui-group-item__actions">
+                <span class="oui-pill {{ 'oui-pill--success' if q.is_published else 'oui-pill--warning' }} oui-desktop-only">
+                  {{ 'Published' if q.is_published else 'Draft' }}
+                </span>
+                <a href="{{ url_for('teacher.manage_questions', quiz_id=q.id) }}" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" title="Manage Questions" aria-label="Manage Questions for {{ q.title }}">
+                  <i data-lucide="edit-3" style="width: 14px; height: 14px;"></i>
+                </a>
+                <a href="{{ url_for('teacher.quiz_results', quiz_id=q.id) }}" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" title="View Results" aria-label="View Results for {{ q.title }}">
+                  <i data-lucide="bar-chart-2" style="width: 14px; height: 14px;"></i>
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {{ empty_state(
+          icon='file-plus-2',
+          title='No quizzes created yet',
+          description='Create your first assessment manually or generate one from your notes with AI.',
+          cta_text='Create Quiz',
+          cta_url=url_for('teacher.create_quiz')
+        ) }}
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Subject-Wise Performance & Top Students -->
+  <section class="oui-grid-2 oui-reveal oui-reveal--4">
+    <!-- Subject-Wise Performance -->
+    <div class="oui-card">
+      <div class="oui-card-header" style="margin-bottom: var(--space-3);">
+        <div>
+          <h2 class="oui-card-title">Subject-Wise Performance</h2>
+          <p class="oui-caption" style="margin-top: 2px;">Average mastery across your subjects</p>
+        </div>
+      </div>
+
+      {% if subject_stats %}
+        <div class="oui-group-list oui-group-list--inset">
+          {% for s in subject_stats %}
+            <div class="oui-group-item">
+              <div class="oui-group-item__main">
+                <span class="oui-icon-box oui-icon-box--sm oui-icon-box--accent">
+                  <i data-lucide="book-open" style="width: 17px; height: 17px;"></i>
+                </span>
+                <div class="oui-group-item__text">
+                  <div class="oui-group-item__title">{{ s.subject }}</div>
+                  <div class="oui-group-item__meta">{{ s.quizzes }} quizzes • {{ s.attempts }} attempts</div>
+                </div>
+              </div>
+              <span class="oui-pill {% if s.avg_score >= 70 %}oui-pill--success{% elif s.avg_score >= 50 %}oui-pill--warning{% else %}oui-pill--error{% endif %}">
+                {{ s.avg_score }}% Avg
               </span>
             </div>
-          </div>
-          <div style="display:flex; gap: 6px; flex-shrink:0;">
-            <a href="{{ url_for('teacher.manage_questions', quiz_id=q.id) }}" class="btn btn-secondary btn-sm" title="Questions">
-              <i data-lucide="edit-3" style="width: 13px; height: 13px;"></i>
-            </a>
-            <a href="{{ url_for('teacher.quiz_results', quiz_id=q.id) }}" class="btn btn-secondary btn-sm" title="Results">
-              <i data-lucide="bar-chart-2" style="width: 13px; height: 13px;"></i>
-            </a>
-          </div>
+          {% endfor %}
         </div>
-        {% endfor %}
-      </div>
       {% else %}
-      <div style="text-align: center; padding: 40px 10px; color: var(--text-muted); font-size: 13px;">
-        No quizzes created yet. Click "+ Create New Quiz" to author your first assessment!
-      </div>
+        {{ empty_state(
+          icon='book-open',
+          title='No subject data yet',
+          description='Subject performance metrics will appear once quizzes are created and attempted.'
+        ) }}
       {% endif %}
     </div>
 
-  </div>
-
-  <!-- Subject Statistics & Top Students Grid -->
-  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 24px;">
-    <div class="qm-card">
-      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Subject-Wise Performance</h3>
-      {% if subject_stats %}
-      <div style="display:flex; flex-direction:column; gap: 10px;">
-        {% for s in subject_stats %}
-        <div style="background-color: var(--bg-surface-elevated); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div style="font-size: 14px; font-weight: 700;">{{ s.subject }}</div>
-            <div style="font-size: 12px; color: var(--text-muted);">{{ s.quizzes }} quizzes • {{ s.attempts }} attempts</div>
-          </div>
-          <span class="badge {% if s.avg_score >= 70 %}badge-success{% elif s.avg_score >= 50 %}badge-warning{% else %}badge-danger{% endif %}">{{ s.avg_score }}% Avg</span>
+    <!-- Top-Performing Students -->
+    <div class="oui-card">
+      <div class="oui-card-header" style="margin-bottom: var(--space-3);">
+        <div>
+          <h2 class="oui-card-title">Top-Performing Students</h2>
+          <p class="oui-caption" style="margin-top: 2px;">Highest average scores across your quizzes</p>
         </div>
-        {% endfor %}
       </div>
-      {% else %}
-      <p style="font-size: 13px; color: var(--text-muted);">No subject statistics available yet.</p>
-      {% endif %}
-    </div>
 
-    <div class="qm-card">
-      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Top-Performing Students</h3>
       {% if top_students %}
-      <div style="display:flex; flex-direction:column; gap: 10px;">
-        {% for st in top_students %}
-        <div style="background-color: var(--bg-surface-elevated); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div style="font-size: 14px; font-weight: 700;">{{ st.name }}</div>
-            <div style="font-size: 12px; color: var(--text-muted);">@{{ st.username }} • {{ st.attempts }} attempts</div>
-          </div>
-          <span class="badge badge-success">{{ st.avg_score }}%</span>
+        <div class="oui-group-list oui-group-list--inset">
+          {% for st in top_students %}
+            <div class="oui-group-item">
+              <div class="oui-group-item__main">
+                <span class="oui-avatar">{{ st.name[:2].upper() }}</span>
+                <div class="oui-group-item__text">
+                  <div class="oui-group-item__title">{{ st.name }}</div>
+                  <div class="oui-group-item__meta">@{{ st.username }} • {{ st.attempts }} attempts</div>
+                </div>
+              </div>
+              <span class="oui-pill oui-pill--success">{{ st.avg_score }}%</span>
+            </div>
+          {% endfor %}
         </div>
-        {% endfor %}
-      </div>
       {% else %}
-      <p style="font-size: 13px; color: var(--text-muted);">No student attempts recorded yet.</p>
+        {{ empty_state(
+          icon='award',
+          title='No student attempts yet',
+          description='Top performers will be listed here once students complete your published quizzes.'
+        ) }}
       {% endif %}
     </div>
-  </div>
+  </section>
 
-  <!-- Gemini AI Usage Monitoring -->
-  <div class="qm-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 10px; margin-bottom: 16px;">
+  <!-- AI Generation Usage & Token Monitor -->
+  <section class="oui-card oui-reveal oui-reveal--5">
+    <div class="oui-card-header">
       <div>
-        <h3 style="font-size: 16px; font-weight: 700;">AI Generation Usage &amp; Token Monitor</h3>
-        <p style="font-size: 12px; color: var(--text-muted);">Local telemetry for Gemini API calls, cache efficiency, and estimated vs. provider-reported tokens</p>
+        <h2 class="oui-card-title">AI Generation Usage &amp; Token Monitor</h2>
+        <p class="oui-caption" style="margin-top: 2px;">Telemetry for Gemini API requests, cache hits, and token consumption</p>
       </div>
-      <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="btn btn-secondary btn-sm">Open Generator</a>
+      <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="oui-btn oui-btn--secondary oui-btn--sm">Open Generator</a>
     </div>
 
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
-      <div style="background-color: var(--bg-surface-elevated); padding: 12px; border-radius: 10px;">
-        <div style="font-size: 11px; color: var(--text-muted);">Total Requests</div>
-        <div style="font-size: 20px; font-weight: 800;">{{ ai_usage.total_requests }}</div>
+    <div class="oui-telemetry-grid">
+      <div class="oui-telemetry-tile">
+        <span class="oui-telemetry-tile__label">Total Requests</span>
+        <span class="oui-telemetry-tile__val">{{ ai_usage.total_requests }}</span>
       </div>
-      <div style="background-color: var(--bg-surface-elevated); padding: 12px; border-radius: 10px;">
-        <div style="font-size: 11px; color: var(--text-muted);">Successful / Failed</div>
-        <div style="font-size: 20px; font-weight: 800;"><span style="color:var(--success);">{{ ai_usage.successful }}</span> / <span style="color:var(--danger);">{{ ai_usage.failed }}</span></div>
+      <div class="oui-telemetry-tile">
+        <span class="oui-telemetry-tile__label">Successful / Failed</span>
+        <span class="oui-telemetry-tile__val">
+          <span style="color: var(--success);">{{ ai_usage.successful }}</span>
+          <span style="color: var(--text-tertiary);">/</span>
+          <span style="color: var(--error);">{{ ai_usage.failed }}</span>
+        </span>
       </div>
-      <div style="background-color: var(--bg-surface-elevated); padding: 12px; border-radius: 10px;">
-        <div style="font-size: 11px; color: var(--text-muted);">Cached Responses</div>
-        <div style="font-size: 20px; font-weight: 800; color: var(--accent-primary);">{{ ai_usage.cached }}</div>
+      <div class="oui-telemetry-tile">
+        <span class="oui-telemetry-tile__label">Cached Responses</span>
+        <span class="oui-telemetry-tile__val" style="color: var(--accent-primary);">{{ ai_usage.cached }}</span>
       </div>
-      <div style="background-color: var(--bg-surface-elevated); padding: 12px; border-radius: 10px;">
-        <div style="font-size: 11px; color: var(--text-muted);">Estimated Tokens (In / Out)</div>
-        <div style="font-size: 15px; font-weight: 700; margin-top: 4px;">{{ ai_usage.est_input_tokens }} / {{ ai_usage.est_output_tokens }}</div>
+      <div class="oui-telemetry-tile">
+        <span class="oui-telemetry-tile__label">Estimated Tokens (In / Out)</span>
+        <span class="oui-telemetry-tile__val" style="font-size: 1rem;">{{ ai_usage.est_input_tokens }} / {{ ai_usage.est_output_tokens }}</span>
       </div>
-      <div style="background-color: var(--bg-surface-elevated); padding: 12px; border-radius: 10px;">
-        <div style="font-size: 11px; color: var(--text-muted);">Provider-Reported (In / Out)</div>
-        <div style="font-size: 15px; font-weight: 700; margin-top: 4px;">{{ ai_usage.provider_input_tokens }} / {{ ai_usage.provider_output_tokens }}</div>
+      <div class="oui-telemetry-tile">
+        <span class="oui-telemetry-tile__label">Provider Tokens (In / Out)</span>
+        <span class="oui-telemetry-tile__val" style="font-size: 1rem;">{{ ai_usage.provider_input_tokens }} / {{ ai_usage.provider_output_tokens }}</span>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Recent Submissions Table -->
-  <div class="qm-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+  <!-- Recent Student Submissions -->
+  <section class="oui-card oui-reveal oui-reveal--6">
+    <div class="oui-card-header">
       <div>
-        <h3 style="font-size: 16px; font-weight: 700;">Recent Student Submissions</h3>
-        <p style="font-size: 12px; color: var(--text-muted);">Incoming verified attempts across all your published quizzes</p>
+        <h2 class="oui-card-title">Recent Student Submissions</h2>
+        <p class="oui-caption" style="margin-top: 2px;">Latest evaluated attempts across your published quizzes</p>
       </div>
     </div>
 
     {% if recent_submissions %}
-    <div class="qm-table-container">
-      <table class="qm-table">
-        <thead>
-          <tr>
-            <th>Student</th>
-            <th>Quiz</th>
-            <th>Score</th>
-            <th>Percentage</th>
-            <th>Pass Status</th>
-            <th>Date UTC</th>
-            <th style="text-align: right;">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for r in recent_submissions %}
-          <tr>
-            <td style="font-weight: 600;">{{ r.student.full_name }} ({{ r.student.username }})</td>
-            <td>{{ r.quiz.title }}</td>
-            <td><b>{{ r.score_obtained }}</b> / {{ r.maximum_score }}</td>
-            <td><b>{{ r.percentage }}%</b></td>
-            <td>
-              {% if r.is_passed %}
-                <span class="badge badge-success">Passed</span>
-              {% else %}
-                <span class="badge badge-danger">Failed</span>
-              {% endif %}
-            </td>
-            <td>{{ r.completed_at.strftime("%Y-%m-%d %H:%M") }}</td>
-            <td style="text-align: right;">
-              <a href="{{ url_for('student.download_result_pdf', result_id=r.id) }}" class="btn btn-secondary btn-sm" title="Download Official PDF">
-                <i data-lucide="file-text" style="width: 13px; height: 13px;"></i>
-                <span>PDF</span>
-              </a>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+      <div class="oui-table-wrap">
+        <table class="oui-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Quiz</th>
+              <th>Score</th>
+              <th>Percentage</th>
+              <th>Status</th>
+              <th>Date (UTC)</th>
+              <th style="text-align: right;">Report</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent_submissions %}
+              <tr>
+                <td>
+                  <div style="display:flex; align-items:center; gap: 10px;">
+                    <span class="oui-avatar" style="width: 32px; height: 32px; font-size: 0.75rem;">
+                      {{ r.student.username[:2].upper() }}
+                    </span>
+                    <div>
+                      <div style="font-weight: 600;">{{ r.student.full_name }}</div>
+                      <div class="oui-caption">@{{ r.student.username }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td style="font-weight: 500;">{{ r.quiz.title }}</td>
+                <td><b>{{ r.score_obtained }}</b> / {{ r.maximum_score }}</td>
+                <td><b>{{ r.percentage }}%</b></td>
+                <td>
+                  {% if r.is_passed %}
+                    <span class="oui-pill oui-pill--success">Passed</span>
+                  {% else %}
+                    <span class="oui-pill oui-pill--error">Failed</span>
+                  {% endif %}
+                </td>
+                <td class="oui-caption">{{ r.completed_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                <td style="text-align: right;">
+                  <a href="{{ url_for('student.download_result_pdf', result_id=r.id) }}" class="oui-btn oui-btn--secondary oui-btn--sm" title="Download Official PDF">
+                    <i data-lucide="file-text" style="width: 14px; height: 14px;"></i>
+                    <span>PDF</span>
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
-    <div style="text-align: center; padding: 30px 10px; color: var(--text-muted); font-size: 13px;">
-      No submissions recorded yet. Once students begin your published quizzes, their results will appear here live.
-    </div>
+      {{ empty_state(
+        icon='inbox',
+        title='No submissions recorded yet',
+        description='Once students complete your published quizzes, their verified scores and PDF reports will appear here.'
+      ) }}
     {% endif %}
-  </div>
+  </section>
 
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-  // Real Chart.js Rendering
-  const gradeData = {{ grade_distribution|tojson }};
-  const ctx = document.getElementById('scoreDistributionChart').getContext('2d');
-  
-  new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: Object.keys(gradeData),
-      datasets: [{
-        label: 'Number of Submissions',
-        data: Object.values(gradeData),
-        backgroundColor: [
-          'rgba(239, 68, 68, 0.65)',
-          'rgba(245, 158, 11, 0.65)',
-          'rgba(59, 130, 246, 0.65)',
-          'rgba(16, 185, 129, 0.65)'
-        ],
-        borderColor: [
-          '#ef4444',
-          '#f59e0b',
-          '#3b82f6',
-          '#10b981'
-        ],
-        borderWidth: 1.5,
-        borderRadius: 8
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false }
-      },
-      scales: {
-        y: {
-          beginAtZero: true,
-          ticks: { stepSize: 1, color: '#94a3b8' },
-          grid: { color: 'rgba(255, 255, 255, 0.05)' }
-        },
-        x: {
-          ticks: { color: '#94a3b8' },
-          grid: { display: false }
-        }
-      }
+  (function () {
+    // Dynamic greeting & formatted date
+    const now = new Date();
+    const hour = now.getHours();
+    const salutationEl = document.getElementById('teacherGreetingSalutation');
+    const dateEl = document.getElementById('teacherGreetingDate');
+
+    if (salutationEl) {
+      if (hour < 12) salutationEl.textContent = 'Good morning';
+      else if (hour < 17) salutationEl.textContent = 'Good afternoon';
+      else salutationEl.textContent = 'Good evening';
     }
-  });
+
+    if (dateEl) {
+      dateEl.textContent = now.toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+
+    // Theme-aware Chart.js Score Distribution
+    const gradeData = {{ grade_distribution|tojson }};
+    const canvas = document.getElementById('scoreDistributionChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    let chartInstance = null;
+
+    function renderChart() {
+      const tokens = window.getOneUIChartTokens();
+      const ctx = canvas.getContext('2d');
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(gradeData),
+          datasets: [{
+            label: 'Submissions',
+            data: Object.values(gradeData),
+            backgroundColor: [
+              tokens.error,
+              tokens.warning,
+              tokens.accent,
+              tokens.success
+            ],
+            borderRadius: 12,
+            borderSkipped: false,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: tokens.surface,
+              titleColor: tokens.textPrimary,
+              bodyColor: tokens.textPrimary,
+              borderColor: tokens.divider,
+              borderWidth: 1,
+              cornerRadius: 12,
+              padding: 10
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1,
+                color: tokens.textSecondary,
+                font: { family: 'Inter, sans-serif', size: 12 }
+              },
+              grid: {
+                color: tokens.divider,
+                drawBorder: false
+              },
+              border: { display: false }
+            },
+            x: {
+              ticks: {
+                color: tokens.textSecondary,
+                font: { family: 'Inter, sans-serif', size: 12, weight: '600' }
+              },
+              grid: { display: false },
+              border: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    renderChart();
+    window.addEventListener('qm:themechange', renderChart);
+  })();
 </script>
 {% endblock %}

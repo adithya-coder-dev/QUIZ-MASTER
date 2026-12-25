@@ -1,0 +1,61 @@
+/* ==========================================================================
+   QuizMaster — One UI 9.0 Light Theme (Orange / Warm Neutral / Charcoal)
+   ========================================================================== */
+
+html.light {
+  color-scheme: light;
+
+  /* Core Surfaces */
+  --bg-canvas: #FAF9F7;
+  --surface-primary: #FFFFFF;
+  --surface-elevated: #F3EFEB;
+  --surface-secondary: #F0EFED;
+  --surface-hover: #EAE6E1;
+
+  /* Typography */
+  --text-primary: #171717;
+  --text-secondary: #646464;
+  --text-tertiary: #858585;
+
+  /* Accents & Interactive */
+  --accent-primary: #D94D00;
+  --accent-hover: #B94000;
+  --accent-container: rgba(217, 77, 0, 0.11);
+  --accent-on-primary: #FFFFFF;
+  --accent-focus-ring: rgba(217, 77, 0, 0.25);
+  --shadow-accent-hover: 0 8px 20px rgba(217, 77, 0, 0.26);
+
+  /* Semantic Status */
+  --success: #1B7A43;
+  --success-container: #DCF5E6;
+  --on-success: #FFFFFF;
+
+  --error: #C83D3D;
+  --error-container: #FCE4E4;
+  --on-error: #FFFFFF;
+
+  --warning: #A66B00;
+  --warning-container: #FFF1D6;
+  --on-warning: #FFFFFF;
+
+  --info: #D94D00;
+  --info-container: rgba(217, 77, 0, 0.11);
+
+  /* Dividers & Overlays */
+  --divider: #E5E2DF;
+  --scrim: rgba(23, 23, 23, 0.44);
+  --shadow-soft: 0 2px 12px rgba(23, 23, 23, 0.05);
+  --shadow-elevated: 0 12px 32px rgba(23, 23, 23, 0.12);
+
+  /* Legacy Compatibility Aliases */
+  --bg-main: var(--bg-canvas);
+  --bg-surface: var(--surface-primary);
+  --bg-surface-elevated: var(--surface-elevated);
+  --bg-card: var(--surface-primary);
+  --border-subtle: var(--divider);
+  --border-accent: var(--surface-secondary);
+  --text-main: var(--text-primary);
+  --text-muted: var(--text-secondary);
+  --accent-glow: var(--accent-focus-ring);
+  --danger: var(--error);
+}

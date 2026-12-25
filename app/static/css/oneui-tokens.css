@@ -1,0 +1,51 @@
+/* ==========================================================================
+   QuizMaster — One UI 9.0 Design Tokens
+   ========================================================================== */
+
+:root {
+  /* Spacing Scale (4px / 8px increments) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Shape Language — One UI Rounded Geometry */
+  --radius-xs: 12px;
+  --radius-sm: 16px;
+  --radius-md: 20px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-2xl: 32px;
+  --radius-pill: 9999px;
+
+  /* Layout Dimensions */
+  --sidebar-width: 268px;
+  --sidebar-collapsed-width: 84px;
+  --header-height: 64px;
+  --mobile-nav-height: 68px;
+  --content-max-width: 1360px;
+
+  /* Motion Timing & Easing */
+  --ease-oneui: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+  --dur-press: 130ms;
+  --dur-micro: 180ms;
+  --dur-component: 260ms;
+  --dur-modal: 300ms;
+  --dur-entrance: 460ms;
+  --dur-sheet: 340ms;
+  --dur-score: 800ms;
+
+  /* Z-index Layers */
+  --z-header: 30;
+  --z-sidebar: 40;
+  --z-mobile-nav: 45;
+  --z-modal: 60;
+  --z-toast: 90;
+}

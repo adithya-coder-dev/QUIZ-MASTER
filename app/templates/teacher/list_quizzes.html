@@ -1,128 +1,172 @@
 {% extends "base.html" %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/modal.html" import modal_dialog %}
 
-{% block title %}Quiz Management — Quiz Master{% endblock %}
-{% block page_heading %}Quiz Management & Publishing{% endblock %}
+{% block title %}Quiz Management — QuizMaster{% endblock %}
+{% block page_heading %}Quiz Management{% endblock %}
 
 {% block content %}
-<div style="display:flex; flex-direction:column; gap: 24px;">
+<div class="oui-stack">
 
-  <div class="qm-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px; flex-wrap:wrap; gap: 12px;">
-      <div>
-        <h3 style="font-size: 18px; font-weight: 700;">Your Authored Assessments</h3>
-        <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Manage questions, scheduling, and publication status</p>
-      </div>
-      <div style="display:flex; gap: 10px; flex-wrap:wrap;">
-        <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="btn btn-success" style="background-color: var(--success); color: #ffffff; border-color: var(--success); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);">
-          <i data-lucide="sparkles" style="width: 16px; height: 16px;"></i>
-          <span>AI Generate Quiz</span>
-        </a>
-        <a href="{{ url_for('teacher.create_quiz') }}" class="btn btn-primary">
-          <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
-          <span>Create New Quiz</span>
-        </a>
-      </div>
+  <!-- Page Header -->
+  <section class="oui-greeting-banner oui-reveal oui-reveal--1" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap: 16px;">
+    <div>
+      <h1 class="oui-page-title">Your Authored Quizzes</h1>
+      <p class="oui-subtitle" style="margin-top: 4px;">Manage questions, scheduling, and publication status.</p>
     </div>
-
-    {% if quizzes %}
-    <div class="qm-table-container">
-      <table class="qm-table">
-        <thead>
-          <tr>
-            <th>Quiz Title</th>
-            <th>Subject</th>
-            <th>Duration</th>
-            <th>Items / Marks</th>
-            <th>Status</th>
-            <th>Created</th>
-            <th style="text-align: right;">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for q in quizzes %}
-          <tr>
-            <td style="font-weight: 700;">
-              <a href="{{ url_for('teacher.manage_questions', quiz_id=q.id) }}" style="color: var(--text-main); text-decoration:none;" hover:underline>
-                {{ q.title }}
-              </a>
-            </td>
-            <td>
-              <span class="badge badge-primary">{{ q.subject }}</span>
-              {% if q.chapter %}<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">{{ q.chapter }}</div>{% endif %}
-            </td>
-            <td>{{ q.duration_minutes }} mins</td>
-            <td><b>{{ q.questions|length }}</b> items / <b>{{ q.total_marks }}</b> pts</td>
-            <td>
-              {% if q.is_published %}
-                <span class="badge badge-success">Published</span>
-              {% else %}
-                <span class="badge badge-warning">Draft</span>
-              {% endif %}
-            </td>
-            <td>{{ q.created_at.strftime("%Y-%m-%d") }}</td>
-            <td style="text-align: right;">
-              <div style="display:inline-flex; gap: 6px; align-items:center;">
-                <!-- Toggle Publish Button -->
-                <form method="POST" action="{{ url_for('teacher.toggle_publish', quiz_id=q.id) }}" style="display:inline;">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="btn btn-secondary btn-sm" title="{{ 'Unpublish to Draft' if q.is_published else 'Publish Quiz' }}">
-                    {% if q.is_published %}
-                      <i data-lucide="eye-off" style="width: 14px; height: 14px;"></i>
-                    {% else %}
-                      <i data-lucide="globe" style="width: 14px; height: 14px; color: var(--success);"></i>
-                    {% endif %}
-                  </button>
-                </form>
-
-                <!-- Questions Manager -->
-                <a href="{{ url_for('teacher.manage_questions', quiz_id=q.id) }}" class="btn btn-secondary btn-sm" title="Manage Questions">
-                  <i data-lucide="list-plus" style="width: 14px; height: 14px;"></i>
-                  <span>Questions</span>
-                </a>
-
-                <!-- Cohort Results -->
-                <a href="{{ url_for('teacher.quiz_results', quiz_id=q.id) }}" class="btn btn-secondary btn-sm" title="View Submissions & Performance">
-                  <i data-lucide="bar-chart-3" style="width: 14px; height: 14px;"></i>
-                  <span>Results</span>
-                </a>
-
-                <!-- Edit Config -->
-                <a href="{{ url_for('teacher.edit_quiz', quiz_id=q.id) }}" class="btn btn-secondary btn-sm" title="Edit Quiz Settings">
-                  <i data-lucide="settings" style="width: 14px; height: 14px;"></i>
-                </a>
-
-                <!-- Delete Quiz -->
-                <form method="POST" action="{{ url_for('teacher.delete_quiz', quiz_id=q.id) }}" onsubmit="return confirm('Are you sure you want to permanently delete quiz \'{{ q.title }}\'? This cannot be undone.');" style="display:inline;">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="btn btn-danger btn-sm" title="Delete Quiz">
-                    <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
-                  </button>
-                </form>
-              </div>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div style="display:flex; gap: 8px; flex-wrap:wrap;">
+      <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="oui-btn oui-btn--tonal">
+        <i data-lucide="sparkles" style="width: 16px; height: 16px;"></i>
+        <span>AI Generate Quiz</span>
+      </a>
+      <a href="{{ url_for('teacher.create_quiz') }}" class="oui-btn oui-btn--primary">
+        <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+        <span>Create Quiz</span>
+      </a>
     </div>
-    {% else %}
-    <div style="text-align: center; padding: 50px 20px; color: var(--text-muted);">
-      <i data-lucide="file-question" style="width: 44px; height: 44px; opacity: 0.4; margin-bottom: 14px;"></i>
-      <h4 style="font-size: 16px; font-weight: 600;">You haven't authored any quizzes yet</h4>
-      <p style="font-size: 13px; margin-top: 4px;">Click the button below to configure your first examination.</p>
-      <div style="display:flex; justify-content:center; gap: 12px; margin-top: 18px; flex-wrap:wrap;">
-        <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="btn btn-success" style="background-color: var(--success); color: #ffffff; border-color: var(--success);">
-          <i data-lucide="sparkles" style="width: 16px; height: 16px;"></i>
-          <span>AI Generate Quiz</span>
+  </section>
+
+  {% if quizzes %}
+  <!-- Search & Status Filter Bar -->
+  <section class="oui-card oui-card--compact oui-reveal oui-reveal--2" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 12px;">
+    <div style="position:relative; flex: 1; min-width: 220px; max-width: 380px;">
+      <i data-lucide="search" style="width: 16px; height: 16px; position:absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-secondary);"></i>
+      <input type="search" id="quizSearchInput" class="oui-input" placeholder="Search quizzes by title or subject..." style="padding-left: 40px;" oninput="filterQuizzes()">
+    </div>
+    <div style="display:flex; gap: 6px; flex-wrap:wrap;" role="group" aria-label="Filter by status">
+      <button type="button" class="oui-btn oui-btn--primary oui-btn--sm quiz-filter-btn" data-status="all" onclick="setStatusFilter('all', this)">All ({{ quizzes|length }})</button>
+      <button type="button" class="oui-btn oui-btn--secondary oui-btn--sm quiz-filter-btn" data-status="published" onclick="setStatusFilter('published', this)">Published</button>
+      <button type="button" class="oui-btn oui-btn--secondary oui-btn--sm quiz-filter-btn" data-status="draft" onclick="setStatusFilter('draft', this)">Drafts</button>
+    </div>
+  </section>
+
+  <!-- Grouped Quiz List -->
+  <section class="oui-group-list oui-reveal oui-reveal--3" id="quizListContainer">
+    {% for q in quizzes %}
+    <div class="oui-group-item quiz-row"
+         data-title="{{ q.title|lower }}"
+         data-subject="{{ q.subject|lower }} {{ (q.chapter or '')|lower }}"
+         data-status="{{ 'published' if q.is_published else 'draft' }}">
+      <div class="oui-group-item__main">
+        <span class="oui-icon-box oui-icon-box--{{ 'success' if q.is_published else 'warning' }}">
+          <i data-lucide="{{ 'globe' if q.is_published else 'file-edit' }}" style="width: 19px; height: 19px;"></i>
+        </span>
+        <div class="oui-group-item__text">
+          <a href="{{ url_for('teacher.manage_questions', quiz_id=q.id) }}" class="oui-group-item__title" style="text-decoration:none; display:block;">
+            {{ q.title }}
+          </a>
+          <div class="oui-group-item__meta">
+            <span class="oui-pill oui-pill--accent" style="padding: 2px 9px;">{{ q.subject }}</span>
+            {% if q.chapter %}<span>{{ q.chapter }}</span><span>•</span>{% endif %}
+            <span>{{ q.duration_minutes }} mins</span>
+            <span>•</span>
+            <span><b>{{ q.questions|length }}</b> items / <b>{{ q.total_marks }}</b> pts</span>
+            <span>•</span>
+            <span>{{ q.created_at.strftime("%Y-%m-%d") }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="oui-group-item__actions">
+        <span class="oui-pill {{ 'oui-pill--success' if q.is_published else 'oui-pill--warning' }} oui-desktop-only">
+          {{ 'Published' if q.is_published else 'Draft' }}
+        </span>
+
+        <!-- Toggle Publish -->
+        <form method="POST" action="{{ url_for('teacher.toggle_publish', quiz_id=q.id) }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" title="{{ 'Unpublish to Draft' if q.is_published else 'Publish Quiz' }}" aria-label="{{ 'Unpublish' if q.is_published else 'Publish' }} {{ q.title }}">
+            <i data-lucide="{{ 'eye-off' if q.is_published else 'globe' }}" style="width: 15px; height: 15px;"></i>
+          </button>
+        </form>
+
+        <!-- Questions Manager -->
+        <a href="{{ url_for('teacher.manage_questions', quiz_id=q.id) }}" class="oui-btn oui-btn--secondary oui-btn--sm" title="Manage Questions">
+          <i data-lucide="list-plus" style="width: 14px; height: 14px;"></i>
+          <span class="oui-desktop-only">Questions</span>
         </a>
-        <a href="{{ url_for('teacher.create_quiz') }}" class="btn btn-primary">
-          <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
-          <span>Create Your First Quiz</span>
+
+        <!-- Cohort Results -->
+        <a href="{{ url_for('teacher.quiz_results', quiz_id=q.id) }}" class="oui-btn oui-btn--secondary oui-btn--sm" title="View Results">
+          <i data-lucide="bar-chart-3" style="width: 14px; height: 14px;"></i>
+          <span class="oui-desktop-only">Results</span>
         </a>
+
+        <!-- Edit Config -->
+        <a href="{{ url_for('teacher.edit_quiz', quiz_id=q.id) }}" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" title="Edit Quiz Settings" aria-label="Edit {{ q.title }}">
+          <i data-lucide="settings" style="width: 15px; height: 15px;"></i>
+        </a>
+
+        <!-- Delete Quiz -->
+        <button type="button"
+                class="oui-btn oui-btn--danger oui-btn--icon oui-btn--sm"
+                title="Delete Quiz"
+                aria-label="Delete {{ q.title }}"
+                onclick="openDeleteQuizModal('{{ url_for('teacher.delete_quiz', quiz_id=q.id) }}', {{ q.title|tojson }})">
+          <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
+        </button>
       </div>
     </div>
-    {% endif %}
+    {% endfor %}
+  </section>
+  {% else %}
+  <div class="oui-card oui-reveal oui-reveal--2">
+    {{ empty_state(
+      icon='file-question',
+      title="You haven't authored any quizzes yet",
+      description='Create your first examination manually or generate one from your notes using AI.',
+      cta_text='Create Your First Quiz',
+      cta_url=url_for('teacher.create_quiz')
+    ) }}
   </div>
+  {% endif %}
 
 </div>
+
+{% call modal_dialog('deleteQuizModal', 'Delete Quiz') %}
+  <p id="deleteQuizMessage" style="margin-bottom: 20px;">Are you sure you want to permanently delete this quiz?</p>
+  <form method="POST" id="deleteQuizForm" action="">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="oui-modal__actions">
+      <button type="button" class="oui-btn oui-btn--secondary" onclick="OneUIModal.close('deleteQuizModal')">Cancel</button>
+      <button type="submit" class="oui-btn oui-btn--danger">Delete Permanently</button>
+    </div>
+  </form>
+{% endcall %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let activeStatus = 'all';
+
+  function setStatusFilter(status, btn) {
+    activeStatus = status;
+    document.querySelectorAll('.quiz-filter-btn').forEach(b => {
+      b.classList.remove('oui-btn--primary');
+      b.classList.add('oui-btn--secondary');
+    });
+    btn.classList.remove('oui-btn--secondary');
+    btn.classList.add('oui-btn--primary');
+    filterQuizzes();
+  }
+
+  function filterQuizzes() {
+    const query = (document.getElementById('quizSearchInput')?.value || '').trim().toLowerCase();
+    document.querySelectorAll('.quiz-row').forEach(row => {
+      const title = row.getAttribute('data-title') || '';
+      const subject = row.getAttribute('data-subject') || '';
+      const status = row.getAttribute('data-status') || '';
+      const matchesText = !query || title.includes(query) || subject.includes(query);
+      const matchesStatus = activeStatus === 'all' || status === activeStatus;
+      row.style.display = (matchesText && matchesStatus) ? '' : 'none';
+    });
+  }
+
+  function openDeleteQuizModal(actionUrl, title) {
+    document.getElementById('deleteQuizForm').action = actionUrl;
+    document.getElementById('deleteQuizMessage').textContent =
+      `Are you sure you want to permanently delete "${title}"? All questions and student attempts for this quiz will be removed.`;
+    OneUIModal.open('deleteQuizModal');
+  }
+</script>
 {% endblock %}

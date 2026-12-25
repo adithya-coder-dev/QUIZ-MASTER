@@ -1,115 +1,141 @@
 {% extends "base.html" %}
+{% from "components/stat_card.html" import stat_card %}
+{% from "components/empty_state.html" import empty_state %}
 
-{% block title %}System Administration — Quiz Master{% endblock %}
-{% block page_heading %}Platform Administration & Monitoring{% endblock %}
+{% block title %}System Administration — QuizMaster{% endblock %}
+{% block page_heading %}Administration{% endblock %}
 
 {% block content %}
-<div style="display:flex; flex-direction:column; gap: 28px;">
+<div class="oui-stack">
 
   <!-- Header Banner -->
-  <div class="qm-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px;">
+  <section class="oui-greeting-banner oui-reveal oui-reveal--1" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap: 16px;">
     <div>
-      <div style="display:flex; align-items:center; gap: 8px;">
-        <span class="badge badge-primary">Administrator Control</span>
-        <span class="badge badge-success">System Stable</span>
+      <div style="display:flex; align-items:center; gap: 8px; margin-bottom: 8px;">
+        <span class="oui-pill oui-pill--accent">Administrator</span>
+        <span class="oui-pill oui-pill--success">System Healthy</span>
       </div>
-      <h2 style="font-size: 20px; font-weight: 800; margin-top: 4px;">Platform Command Center</h2>
-      <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Manage user permissions, monitor system security audit logs, and enforce global policies</p>
+      <h1 class="oui-page-title">Platform Command Center</h1>
+      <p class="oui-subtitle" style="margin-top: 4px;">Manage user permissions, monitor security audit logs, and configure global policies.</p>
     </div>
-    <div style="display:flex; gap: 10px;">
-      <a href="{{ url_for('admin.users_list') }}" class="btn btn-secondary">
+    <div style="display:flex; gap: 8px; flex-wrap:wrap;">
+      <a href="{{ url_for('admin.users_list') }}" class="oui-btn oui-btn--secondary">
         <i data-lucide="users" style="width: 16px; height: 16px;"></i>
         <span>User Accounts</span>
       </a>
-      <a href="{{ url_for('admin.settings') }}" class="btn btn-primary">
+      <a href="{{ url_for('admin.settings') }}" class="oui-btn oui-btn--primary">
         <i data-lucide="sliders" style="width: 16px; height: 16px;"></i>
         <span>System Settings</span>
       </a>
     </div>
-  </div>
+  </section>
 
-  <!-- Real Platform Metrics -->
-  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-    <div class="metric-card">
-      <div class="metric-label">Total Users</div>
-      <div class="metric-number">{{ total_users }}</div>
-      <div style="font-size: 12px; color: var(--text-muted);">{{ total_students }} students, {{ total_teachers }} teachers</div>
-    </div>
+  <!-- Platform Metrics -->
+  <section class="oui-grid-stats" aria-label="Platform Metrics">
+    {{ stat_card(
+      label='Total Users',
+      value=total_users,
+      subtitle=total_students|string ~ ' students • ' ~ total_teachers|string ~ ' teachers',
+      icon='users',
+      tone='accent',
+      delay_index=1
+    ) }}
+    {{ stat_card(
+      label='Platform Quizzes',
+      value=total_quizzes,
+      subtitle='Across all instructors',
+      icon='layers',
+      tone='accent',
+      delay_index=2
+    ) }}
+    {{ stat_card(
+      label='Exam Attempts',
+      value=total_attempts,
+      subtitle='Stored persistently',
+      icon='check-circle-2',
+      tone='success',
+      delay_index=3
+    ) }}
+    {{ stat_card(
+      label='Database Engine',
+      value='SQLite',
+      subtitle='Transactional storage',
+      icon='database',
+      tone='warning',
+      delay_index=4
+    ) }}
+  </section>
 
-    <div class="metric-card">
-      <div class="metric-label">Platform Quizzes</div>
-      <div class="metric-number" style="color: var(--accent-primary);">{{ total_quizzes }}</div>
-      <div style="font-size: 12px; color: var(--text-muted);">Across all instructors</div>
-    </div>
-
-    <div class="metric-card">
-      <div class="metric-label">Total Exam Attempts</div>
-      <div class="metric-number" style="color: var(--success);">{{ total_attempts }}</div>
-      <div style="font-size: 12px; color: var(--text-muted);">Stored persistently</div>
-    </div>
-
-    <div class="metric-card">
-      <div class="metric-label">Database Storage</div>
-      <div class="metric-number" style="color: #a78bfa;">SQLite</div>
-      <div style="font-size: 12px; color: var(--text-muted);">Production transactional engine</div>
-    </div>
-  </div>
-
-  <!-- Recent User Registrations & Security Audit Log -->
-  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 24px;">
-    
+  <!-- Recent Users & Security Audit Logs -->
+  <section class="oui-grid-2 oui-reveal oui-reveal--2">
     <!-- Recent Users -->
-    <div class="qm-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
-        <h3 style="font-size: 16px; font-weight: 700;">Recent User Registrations</h3>
-        <a href="{{ url_for('admin.users_list') }}" class="btn btn-secondary btn-sm">Manage All</a>
+    <div class="oui-card">
+      <div class="oui-card-header" style="margin-bottom: var(--space-3);">
+        <div>
+          <h2 class="oui-card-title">Recent User Registrations</h2>
+          <p class="oui-caption" style="margin-top: 2px;">Latest accounts created on the platform</p>
+        </div>
+        <a href="{{ url_for('admin.users_list') }}" class="oui-btn oui-btn--secondary oui-btn--sm">Manage All</a>
       </div>
 
-      <div style="display:flex; flex-direction:column; gap: 10px;">
-        {% for u in recent_users %}
-        <div style="background-color: var(--bg-surface-elevated); padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div style="font-size: 14px; font-weight: 700;">{{ u.full_name }}</div>
-            <div style="font-size: 12px; color: var(--text-muted); display:flex; gap: 8px; margin-top: 2px;">
-              <span>@{{ u.username }}</span>
-              <span>•</span>
-              <span>{{ u.email }}</span>
+      {% if recent_users %}
+        <div class="oui-group-list oui-group-list--inset">
+          {% for u in recent_users %}
+            <div class="oui-group-item">
+              <div class="oui-group-item__main">
+                <span class="oui-avatar">{{ u.username[:2].upper() }}</span>
+                <div class="oui-group-item__text">
+                  <div class="oui-group-item__title">{{ u.full_name }}</div>
+                  <div class="oui-group-item__meta">@{{ u.username }} • {{ u.email }}</div>
+                </div>
+              </div>
+              <div class="oui-group-item__actions">
+                <span class="oui-pill {% if u.role.name == 'admin' %}oui-pill--error{% elif u.role.name == 'teacher' %}oui-pill--accent{% else %}oui-pill--success{% endif %}">
+                  {{ u.role.name|upper }}
+                </span>
+                <span class="oui-pill {{ 'oui-pill--success' if u.is_active else 'oui-pill--error' }} oui-desktop-only">
+                  {{ 'Active' if u.is_active else 'Inactive' }}
+                </span>
+              </div>
             </div>
-          </div>
-          <div style="display:flex; align-items:center; gap: 8px;">
-            <span class="badge {% if u.role.name == 'admin' %}badge-danger{% elif u.role.name == 'teacher' %}badge-primary{% else %}badge-success{% endif %}">
-              {{ u.role.name|upper }}
-            </span>
-            <span class="badge {% if u.is_active %}badge-success{% else %}badge-danger{% endif %}">
-              {{ 'Active' if u.is_active else 'Deactivated' }}
-            </span>
-          </div>
+          {% endfor %}
         </div>
-        {% endfor %}
-      </div>
+      {% else %}
+        {{ empty_state(icon='users', title='No users registered', description='New user registrations will appear here.') }}
+      {% endif %}
     </div>
 
     <!-- Recent Audit Logs -->
-    <div class="qm-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
-        <h3 style="font-size: 16px; font-weight: 700;">Real Security Audit Events</h3>
-        <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-secondary btn-sm">Audit Log</a>
-      </div>
-
-      <div style="display:flex; flex-direction:column; gap: 10px;">
-        {% for log in recent_logs %}
-        <div style="background-color: var(--bg-surface-elevated); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-subtle); font-size: 12px;">
-          <div style="display:flex; justify-content:space-between; color: var(--text-muted); margin-bottom: 4px;">
-            <span style="font-weight: 700; color: var(--accent-primary);">{{ log.action }}</span>
-            <span>{{ log.created_at.strftime("%H:%M:%S UTC") }}</span>
-          </div>
-          <div style="color: var(--text-main);">{{ log.details or 'Action logged on ' + log.resource_type }}</div>
+    <div class="oui-card">
+      <div class="oui-card-header" style="margin-bottom: var(--space-3);">
+        <div>
+          <h2 class="oui-card-title">Security Audit Events</h2>
+          <p class="oui-caption" style="margin-top: 2px;">Recent authentication and administrative actions</p>
         </div>
-        {% endfor %}
+        <a href="{{ url_for('admin.audit_logs') }}" class="oui-btn oui-btn--secondary oui-btn--sm">Audit Log</a>
       </div>
-    </div>
 
-  </div>
+      {% if recent_logs %}
+        <div class="oui-group-list oui-group-list--inset">
+          {% for log in recent_logs %}
+            <div class="oui-group-item">
+              <div class="oui-group-item__text">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap: 8px; margin-bottom: 3px;">
+                  <span style="font-size: 0.8125rem; font-weight: 700; color: var(--accent-primary);">{{ log.action }}</span>
+                  <span class="oui-caption">{{ log.created_at.strftime("%H:%M:%S UTC") }}</span>
+                </div>
+                <div class="oui-caption" style="color: var(--text-primary);">
+                  {{ log.details or 'Action logged on ' + log.resource_type }}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {{ empty_state(icon='activity', title='No audit events yet', description='System security events will be logged here.') }}
+      {% endif %}
+    </div>
+  </section>
 
 </div>
 {% endblock %}

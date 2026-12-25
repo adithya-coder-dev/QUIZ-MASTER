@@ -1,0 +1,14 @@
+{% macro stat_card(label, value, subtitle, icon, tone='accent', suffix='', delay_index=1) %}
+<div class="oui-stat-card oui-reveal oui-reveal--{{ delay_index }}">
+  <div class="oui-stat-top">
+    <span class="oui-stat-label">{{ label }}</span>
+    <span class="oui-icon-box oui-icon-box--sm oui-icon-box--circle oui-icon-box--{{ tone }}">
+      <i data-lucide="{{ icon }}" style="width: 18px; height: 18px;"></i>
+    </span>
+  </div>
+  <div class="oui-stat-value" {% if value is number %}data-countup="{{ value }}" data-suffix="{{ suffix }}"{% endif %}>
+    {{ value }}{{ suffix }}
+  </div>
+  <div class="oui-caption">{{ subtitle }}</div>
+</div>
+{% endmacro %}

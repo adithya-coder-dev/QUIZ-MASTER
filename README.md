@@ -223,3 +223,11 @@ All 14 automated tests covering authentication, access control, examination engi
 1. **Student**: Register via `/auth/register`, browse catalog at `/student/quizzes`, take timed assessments with autosave, review results at `/student/result/<id>`, and download official PDF scorecards.
 2. **Educator / Teacher**: Register via `/auth/register-teacher`, author quizzes at `/teacher/quiz/new`, add items manually or generate them with Gemini at `/ai/`, publish quizzes, analyze question difficulties, and export CSV results.
 3. **Administrator**: Sign in with provisioned administrator credentials, manage user statuses at `/admin/users`, inspect platform quizzes, review security logs at `/admin/audit-logs`, and adjust settings at `/admin/settings`.
+
+---
+admin_login
+---
+username : admin
+fullname : ADMINISTRATOR
+mail : adminqm@gmail.com
+passkey : admin2026

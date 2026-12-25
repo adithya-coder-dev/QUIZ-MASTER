@@ -1,498 +1,151 @@
-
 {% extends "base.html" %}
 
-{% block title %}Educator Registration — Quiz Master{% endblock %}
+{% block title %}Educator Registration — QuizMaster{% endblock %}
 {% block page_heading %}Educator Account Registration{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/auth.css') }}">
+{% endblock %}
+
 {% block content %}
+<div class="qm-auth-page">
+  <div class="qm-auth-shell qm-register-shell">
 
-<style>
-  .qm-register-wrapper {
-    max-width: 1000px;
-    margin: 35px auto;
-    padding: 15px;
-    animation: qmPageEnter 0.65s ease;
-  }
+    <!-- LEFT EDUCATOR PRODUCT PANEL -->
+    <section class="qm-intro-panel" aria-label="Educator registration overview">
+      <div class="qm-intro-grid-bg" aria-hidden="true"></div>
+      <div class="qm-intro-glow" aria-hidden="true"></div>
 
-  .qm-register-layout {
-    display: grid;
-    grid-template-columns: 0.85fr 1.4fr;
-    overflow: hidden;
-    border: 1px solid var(--border-subtle);
-    border-radius: 20px;
-    background: var(--bg-card);
-    box-shadow: 0 15px 45px rgba(0,0,0,0.12);
-  }
-
-  /* Purple educator theme */
-  .qm-register-hero {
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    padding: 40px 30px;
-    color: white;
-    background: linear-gradient(145deg, #8b5cf6, #4c1d95);
-  }
-
-  .qm-register-hero-content {
-    position: relative;
-    z-index: 2;
-  }
-
-  .qm-register-logo {
-    width: 65px;
-    height: 65px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 25px;
-    border-radius: 19px;
-    background: rgba(255,255,255,0.17);
-    border: 1px solid rgba(255,255,255,0.25);
-    font-size: 25px;
-    font-weight: 800;
-    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-  }
-
-  .qm-register-hero h2 {
-    color: white;
-    font-size: 28px;
-    font-weight: 800;
-    line-height: 1.3;
-    margin-bottom: 15px;
-  }
-
-  .qm-register-hero p {
-    color: rgba(255,255,255,0.84);
-    font-size: 14px;
-    line-height: 1.8;
-  }
-
-  .qm-register-decoration {
-    position: absolute;
-    width: 280px;
-    height: 280px;
-    border: 1px solid rgba(255,255,255,0.13);
-    border-radius: 50%;
-    animation: qmRotate 25s linear infinite;
-  }
-
-  .qm-register-decoration::before,
-  .qm-register-decoration::after {
-    content: "";
-    position: absolute;
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 50%;
-  }
-
-  .qm-register-decoration::before {
-    inset: 30px;
-  }
-
-  .qm-register-decoration::after {
-    inset: 65px;
-  }
-
-  .qm-register-features {
-    margin-top: 35px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    text-align: left;
-  }
-
-  .qm-register-feature {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: rgba(255,255,255,0.92);
-    font-size: 13px;
-  }
-
-  .qm-register-feature i {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-  }
-
-  /* Registration form */
-  .qm-register-main {
-    padding: 40px 42px;
-    animation: qmFormEnter 0.8s ease;
-  }
-
-  .qm-register-heading {
-    margin-bottom: 28px;
-  }
-
-  .qm-register-heading h2 {
-    font-size: 25px;
-    font-weight: 800;
-    letter-spacing: -0.6px;
-    margin-bottom: 8px;
-  }
-
-  .qm-register-heading p {
-    color: var(--text-muted);
-    font-size: 13px;
-    line-height: 1.6;
-  }
-
-  .qm-register-form {
-    display: flex;
-    flex-direction: column;
-    gap: 17px;
-  }
-
-  .qm-register-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-
-  .qm-register-form .form-group {
-    margin-bottom: 0;
-    min-width: 0;
-  }
-
-  .qm-register-form .form-label {
-    display: block;
-    margin-bottom: 8px;
-    font-size: 13px;
-    font-weight: 650;
-  }
-
-  .qm-register-form .form-control {
-    width: 100%;
-    box-sizing: border-box;
-    min-height: 45px;
-    border-radius: 9px;
-    transition: border-color 0.25s ease,
-                box-shadow 0.25s ease,
-                transform 0.25s ease;
-  }
-
-  .qm-register-form .form-control:focus {
-    border-color: #8b5cf6;
-    box-shadow: 0 0 0 3px rgba(139,92,246,0.16);
-    transform: translateY(-1px);
-    outline: none;
-  }
-
-  .qm-register-error {
-    display: block;
-    margin-top: 5px;
-    font-size: 12px;
-    color: var(--danger);
-  }
-
-  /* Purple submit button */
-  .qm-register-submit {
-    width: 100%;
-    min-height: 48px;
-    margin-top: 7px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    border-radius: 10px;
-    background: #8b5cf6 !important;
-    border-color: #7c3aed !important;
-    transition: transform 0.25s ease,
-                box-shadow 0.25s ease;
-  }
-
-  .qm-register-submit:hover {
-    background: #7c3aed !important;
-    transform: translateY(-2px);
-    box-shadow: 0 7px 20px rgba(139,92,246,0.25);
-  }
-
-  .qm-register-footer {
-    margin-top: 25px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border-subtle);
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 13px;
-  }
-
-  .qm-register-footer a {
-    color: #8b5cf6;
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .qm-register-footer a:hover {
-    text-decoration: underline;
-  }
-
-  /* Animations */
-  @keyframes qmPageEnter {
-    from {
-      opacity: 0;
-      transform: translateY(18px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes qmFormEnter {
-    from {
-      opacity: 0;
-      transform: translateX(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-
-  @keyframes qmRotate {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  /* Responsive */
-  @media (max-width: 760px) {
-    .qm-register-layout {
-      grid-template-columns: 1fr;
-    }
-
-    .qm-register-hero {
-      padding: 30px 25px;
-      min-height: 260px;
-    }
-
-    .qm-register-hero h2 {
-      font-size: 24px;
-    }
-
-    .qm-register-features {
-      display: none;
-    }
-
-    .qm-register-main {
-      padding: 30px 25px;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .qm-register-row {
-      grid-template-columns: 1fr;
-    }
-
-    .qm-register-main {
-      padding: 25px 20px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .qm-register-wrapper,
-    .qm-register-main,
-    .qm-register-decoration {
-      animation: none;
-    }
-
-    .qm-register-form .form-control,
-    .qm-register-submit {
-      transition: none;
-    }
-  }
-</style>
-
-<div class="qm-register-wrapper">
-
-  <div class="qm-register-layout">
-
-    <!-- LEFT EDUCATOR WELCOME PANEL -->
-    <div class="qm-register-hero">
-
-      <div class="qm-register-decoration"></div>
-
-      <div class="qm-register-hero-content">
-
-        <div class="qm-register-logo">
-          QM
+      <div class="qm-intro-content">
+        <div class="qm-intro-eyebrow">
+          <span class="qm-intro-eyebrow-dot" aria-hidden="true"></span>
+          <span>EDUCATOR WORKSPACE</span>
         </div>
 
-        <h2>Empower the Next Generation</h2>
+        <h2 class="qm-intro-heading">
+          Author.<br>
+          Evaluate.<br>
+          <span class="qm-accent-word">Inspire.</span>
+        </h2>
 
-        <p>
-          Create engaging assessments, manage your classrooms,
-          and make learning more interactive with Quiz Master.
+        <p class="qm-intro-desc">
+          Create structured assessments, organize question banks, and monitor cohort performance with clarity.
         </p>
 
-        <div class="qm-register-features">
-
-          <div class="qm-register-feature">
-            <i data-lucide="file-pen-line"></i>
-            <span>Create and manage online assessments</span>
+        <div class="qm-feature-list">
+          <div class="qm-feature-card">
+            <div class="qm-feature-icon" aria-hidden="true">
+              <i data-lucide="file-pen-line" style="width: 20px; height: 20px;"></i>
+            </div>
+            <div>
+              <div class="qm-feature-title">Manage assessments</div>
+              <div class="qm-feature-sub">Create timed quizzes with flexible rules</div>
+            </div>
           </div>
 
-          <div class="qm-register-feature">
-            <i data-lucide="brain-circuit"></i>
-            <span>Generate AI questions from documents</span>
+          <div class="qm-feature-card">
+            <div class="qm-feature-icon" aria-hidden="true">
+              <i data-lucide="sparkles" style="width: 20px; height: 20px;"></i>
+            </div>
+            <div>
+              <div class="qm-feature-title">AI question drafting</div>
+              <div class="qm-feature-sub">Generate questions from topics or PDFs</div>
+            </div>
           </div>
 
-          <div class="qm-register-feature">
-            <i data-lucide="chart-no-axes-combined"></i>
-            <span>Monitor student performance and results</span>
+          <div class="qm-feature-card">
+            <div class="qm-feature-icon" aria-hidden="true">
+              <i data-lucide="bar-chart-3" style="width: 20px; height: 20px;"></i>
+            </div>
+            <div>
+              <div class="qm-feature-title">Cohort analytics</div>
+              <div class="qm-feature-sub">Review student scores and export CSVs</div>
+            </div>
           </div>
-
-          <div class="qm-register-feature">
-            <i data-lucide="users"></i>
-            <span>Manage your classrooms efficiently</span>
-          </div>
-
         </div>
-
       </div>
-    </div>
-
+    </section>
 
     <!-- RIGHT EDUCATOR REGISTRATION FORM -->
-    <div class="qm-register-main">
-
-      <div class="qm-register-heading">
-
-        <h2>Create Educator Account</h2>
-
-        <p>
-          Enter your professional details to get started.
-        </p>
-
+    <section class="qm-auth-panel" aria-label="Educator registration form">
+      <div class="qm-auth-brand">
+        <div class="qm-auth-logo" aria-hidden="true">QM</div>
+        <span class="qm-auth-brand-name">QuizMaster</span>
       </div>
 
-      <form method="POST"
-            action="{{ url_for('auth.register_teacher') }}"
-            class="qm-register-form">
+      <div class="qm-auth-header">
+        <h1>Create educator account.</h1>
+        <p>Enter your professional details to start building assessments.</p>
+      </div>
 
+      <form method="POST" action="{{ url_for('auth.register_teacher') }}" class="qm-auth-form-stack">
         {{ form.hidden_tag() }}
 
-        <!-- FULL NAME -->
         <div class="form-group">
-
-          <label class="form-label" for="full_name">
-            Full Name & Title
-          </label>
-
-          {{ form.full_name(class="form-control", placeholder="e.g. Prof. Eleanor Vance", autofocus=True) }}
-
+          <label class="form-label" for="full_name">Full Name &amp; Title</label>
+          {{ form.full_name(class="form-control qm-input", placeholder="e.g. Prof. Eleanor Vance", autofocus=True) }}
           {% for error in form.full_name.errors %}
-            <span class="qm-register-error">{{ error }}</span>
+            <span class="qm-field-error">{{ error }}</span>
           {% endfor %}
-
         </div>
 
-
-        <!-- USERNAME AND EMAIL -->
         <div class="qm-register-row">
-
           <div class="form-group">
-
-            <label class="form-label" for="username">
-              Educator Username
-            </label>
-
-            {{ form.username(class="form-control", placeholder="e.g. prof_vance") }}
-
+            <label class="form-label" for="username">Educator Username</label>
+            {{ form.username(class="form-control qm-input", placeholder="e.g. prof_vance") }}
             {% for error in form.username.errors %}
-              <span class="qm-register-error">{{ error }}</span>
+              <span class="qm-field-error">{{ error }}</span>
             {% endfor %}
-
           </div>
 
           <div class="form-group">
-
-            <label class="form-label" for="email">
-              Institutional or Work Email
-            </label>
-
-            {{ form.email(class="form-control", placeholder="e.g. vance@institution.edu") }}
-
+            <label class="form-label" for="email">Institutional or Work Email</label>
+            {{ form.email(class="form-control qm-input", placeholder="e.g. vance@institution.edu") }}
             {% for error in form.email.errors %}
-              <span class="qm-register-error">{{ error }}</span>
+              <span class="qm-field-error">{{ error }}</span>
             {% endfor %}
-
           </div>
-
         </div>
 
-
-        <!-- PASSWORD AND CONFIRM PASSWORD -->
         <div class="qm-register-row">
-
           <div class="form-group">
-
-            <label class="form-label" for="password">
-              Password
-            </label>
-
-            {{ form.password(class="form-control", placeholder="Minimum 6 characters") }}
-
+            <label class="form-label" for="password">Password</label>
+            {{ form.password(class="form-control qm-input", placeholder="Minimum 6 characters") }}
             {% for error in form.password.errors %}
-              <span class="qm-register-error">{{ error }}</span>
+              <span class="qm-field-error">{{ error }}</span>
             {% endfor %}
-
           </div>
 
           <div class="form-group">
-
-            <label class="form-label" for="confirm_password">
-              Confirm Password
-            </label>
-
-            {{ form.confirm_password(class="form-control", placeholder="Repeat password to verify") }}
-
+            <label class="form-label" for="confirm_password">Confirm Password</label>
+            {{ form.confirm_password(class="form-control qm-input", placeholder="Repeat password to verify") }}
             {% for error in form.confirm_password.errors %}
-              <span class="qm-register-error">{{ error }}</span>
+              <span class="qm-field-error">{{ error }}</span>
             {% endfor %}
-
           </div>
-
         </div>
 
-
-        <!-- SUBMIT BUTTON -->
-        <button type="submit"
-                class="btn btn-primary qm-register-submit">
-
-          <i data-lucide="graduation-cap"
-             style="width: 17px; height: 17px;"></i>
-
+        <button type="submit" class="oui-btn oui-btn--primary qm-btn-primary qm-auth-submit">
+          <i data-lucide="graduation-cap" style="width: 17px; height: 17px;"></i>
           <span>Register Educator Account</span>
-
         </button>
-
       </form>
 
-
-      <!-- LOGIN LINK -->
-      <div class="qm-register-footer">
-
-        Already registered?
-
-        <a href="{{ url_for('auth.login') }}">
-          Sign in here
-        </a>
-
+      <div class="qm-auth-footer">
+        <span class="qm-auth-footer-text">Already registered?</span>
+        <div class="qm-auth-footer-links">
+          <a href="{{ url_for('auth.login') }}">
+            <i data-lucide="log-in" style="width: 14px; height: 14px;"></i>
+            <span>Sign In</span>
+          </a>
+          <a href="{{ url_for('auth.register') }}">
+            <i data-lucide="user-plus" style="width: 14px; height: 14px;"></i>
+            <span>Register as Student</span>
+          </a>
+        </div>
       </div>
-
-    </div>
+    </section>
 
   </div>
-
 </div>
-
 {% endblock %}

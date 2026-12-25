@@ -1,19 +1,20 @@
 {% extends "base.html" %}
 
-{% block title %}Edit Quiz: {{ quiz.title }} — Quiz Master{% endblock %}
-{% block page_heading %}Edit Assessment Configuration{% endblock %}
+{% block title %}Edit Quiz: {{ quiz.title }} — QuizMaster{% endblock %}
+{% block page_heading %}Edit Quiz{% endblock %}
 
 {% block content %}
-<div style="max-width: 800px; margin: 0 auto;">
-  <div class="qm-card">
-    <div style="margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
+<div style="max-width: 820px; margin: 0 auto;" class="oui-stack">
+
+  <div class="oui-card oui-card--hero oui-reveal oui-reveal--1">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap: 12px; margin-bottom: var(--space-6);">
       <div>
-        <h2 style="font-size: 20px; font-weight: 800;">Edit Quiz: {{ quiz.title }}</h2>
-        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Update assessment grading parameters, timers, and schedules</p>
+        <h1 class="oui-page-title">Edit Quiz</h1>
+        <p class="oui-subtitle" style="margin-top: 4px;">{{ quiz.title }} — update grading parameters, timers, and schedule.</p>
       </div>
-      <a href="{{ url_for('teacher.manage_questions', quiz_id=quiz.id) }}" class="btn btn-secondary btn-sm">
-        <i data-lucide="list" style="width: 14px; height: 14px;"></i>
-        <span>Manage Questions ({{ quiz.questions|length }})</span>
+      <a href="{{ url_for('teacher.manage_questions', quiz_id=quiz.id) }}" class="oui-btn oui-btn--tonal oui-btn--sm">
+        <i data-lucide="list" style="width: 15px; height: 15px;"></i>
+        <span>Questions ({{ quiz.questions|length }})</span>
       </a>
     </div>
 
@@ -22,18 +23,18 @@
 
       <div class="form-group">
         <label class="form-label" for="title">Assessment Title *</label>
-        <input type="text" name="title" id="title" class="form-control" value="{{ quiz.title }}" required>
+        <input type="text" name="title" id="title" class="oui-input" value="{{ quiz.title }}" required>
       </div>
 
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+      <div class="oui-grid-2" style="gap: var(--space-4);">
         <div class="form-group">
           <label class="form-label" for="subject">Course / Subject *</label>
-          <input type="text" name="subject" id="subject" class="form-control" value="{{ quiz.subject }}" required>
+          <input type="text" name="subject" id="subject" class="oui-input" value="{{ quiz.subject }}" required>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="difficulty">Target Difficulty</label>
-          <select name="difficulty" id="difficulty" class="form-control">
+          <select name="difficulty" id="difficulty" class="oui-input">
             <option value="easy" {% if quiz.difficulty == 'easy' %}selected{% endif %}>Easy</option>
             <option value="medium" {% if quiz.difficulty == 'medium' %}selected{% endif %}>Medium</option>
             <option value="hard" {% if quiz.difficulty == 'hard' %}selected{% endif %}>Hard</option>
@@ -43,74 +44,76 @@
 
       <div class="form-group">
         <label class="form-label" for="description">Quiz Description</label>
-        <textarea name="description" id="description" rows="3" class="form-control">{{ quiz.description or '' }}</textarea>
+        <textarea name="description" id="description" rows="3" class="oui-input">{{ quiz.description or '' }}</textarea>
       </div>
 
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+      <div class="oui-grid-2" style="gap: var(--space-4);">
         <div class="form-group">
           <label class="form-label" for="duration_minutes">Duration (Minutes) *</label>
-          <input type="number" name="duration_minutes" id="duration_minutes" class="form-control" value="{{ quiz.duration_minutes }}" min="1" max="360" required>
+          <input type="number" name="duration_minutes" id="duration_minutes" class="oui-input" value="{{ quiz.duration_minutes }}" min="1" max="360" required>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="pass_marks">Passing Score Threshold (Marks)</label>
-          <input type="number" name="pass_marks" id="pass_marks" class="form-control" value="{{ quiz.pass_marks }}" step="0.5" min="0">
+          <input type="number" name="pass_marks" id="pass_marks" class="oui-input" value="{{ quiz.pass_marks }}" step="0.5" min="0">
         </div>
       </div>
 
       <!-- Schedule availability window -->
-      <div style="background-color: var(--bg-surface-elevated); padding: 18px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border-subtle);">
-        <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 12px; display:flex; align-items:center; gap: 6px;">
-          <i data-lucide="calendar" style="width: 16px; height: 16px; color: var(--accent-primary);"></i>
+      <div class="oui-card oui-card--compact oui-card--tonal" style="margin-bottom: var(--space-5);">
+        <h3 class="oui-card-title" style="display:flex; align-items:center; gap: 8px; margin-bottom: var(--space-4);">
+          <i data-lucide="calendar" style="width: 18px; height: 18px; color: var(--accent-primary);"></i>
           <span>Scheduled Availability Window</span>
-        </h4>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-          <div class="form-group">
+        </h3>
+        <div class="oui-grid-2" style="gap: var(--space-4);">
+          <div class="form-group" style="margin-bottom: 0;">
             <label class="form-label" for="start_time">Available From</label>
-            <input type="datetime-local" name="start_time" id="start_time" class="form-control" value="{{ quiz.start_time.strftime('%Y-%m-%dT%H:%M') if quiz.start_time else '' }}">
+            <input type="datetime-local" name="start_time" id="start_time" class="oui-input" value="{{ quiz.start_time.strftime('%Y-%m-%dT%H:%M') if quiz.start_time else '' }}">
           </div>
-          <div class="form-group">
-            <label class="form-label" for="end_time">Deadline (Cut-off Time)</label>
-            <input type="datetime-local" name="end_time" id="end_time" class="form-control" value="{{ quiz.end_time.strftime('%Y-%m-%dT%H:%M') if quiz.end_time else '' }}">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="end_time">Deadline (Cut-off)</label>
+            <input type="datetime-local" name="end_time" id="end_time" class="oui-input" value="{{ quiz.end_time.strftime('%Y-%m-%dT%H:%M') if quiz.end_time else '' }}">
           </div>
         </div>
       </div>
 
-      <!-- Advanced Assessment Options -->
-      <div style="display:flex; flex-direction:column; gap: 12px; margin-bottom: 24px; padding: 16px; background-color: var(--bg-surface-elevated); border-radius: 12px; border: 1px solid var(--border-subtle);">
-        <label style="display:flex; align-items:center; gap: 10px; cursor:pointer;">
-          <input type="checkbox" name="allow_explanations" value="1" {% if quiz.allow_explanations %}checked{% endif %} style="accent-color: var(--accent-primary);">
-          <div>
-            <div style="font-size: 13px; font-weight: 600;">Enable Pedagogical Explanations</div>
-            <div style="font-size: 11px; color: var(--text-muted);">Displays step-by-step reasoning on student scorecard</div>
+      <!-- Assessment Options -->
+      <div class="oui-group-list oui-group-list--inset" style="margin-bottom: var(--space-6);">
+        <label class="oui-group-item" style="cursor:pointer;">
+          <div class="oui-group-item__text">
+            <div class="oui-group-item__title">Enable Pedagogical Explanations</div>
+            <div class="oui-group-item__meta">Displays step-by-step reasoning on student scorecard</div>
           </div>
+          <input type="checkbox" name="allow_explanations" value="1" {% if quiz.allow_explanations %}checked{% endif %} style="width:18px; height:18px; accent-color: var(--accent-primary);">
         </label>
 
-        <label style="display:flex; align-items:center; gap: 10px; cursor:pointer;">
-          <input type="checkbox" name="allow_result_view" value="1" {% if quiz.allow_result_view %}checked{% endif %} style="accent-color: var(--accent-primary);">
-          <div>
-            <div style="font-size: 13px; font-weight: 600;">Immediate Result & Scorecard Visibility</div>
-            <div style="font-size: 11px; color: var(--text-muted);">Students can review question breakdown immediately upon submission</div>
+        <label class="oui-group-item" style="cursor:pointer;">
+          <div class="oui-group-item__text">
+            <div class="oui-group-item__title">Immediate Result &amp; Scorecard Visibility</div>
+            <div class="oui-group-item__meta">Students can review question breakdown immediately upon submission</div>
           </div>
+          <input type="checkbox" name="allow_result_view" value="1" {% if quiz.allow_result_view %}checked{% endif %} style="width:18px; height:18px; accent-color: var(--accent-primary);">
         </label>
 
-        <label style="display:flex; align-items:center; gap: 10px; cursor:pointer;">
-          <input type="checkbox" name="negative_marking" id="negMarkCheck" value="1" {% if quiz.negative_marking %}checked{% endif %} onchange="document.getElementById('negRateBox').style.display = this.checked ? 'block' : 'none';" style="accent-color: var(--accent-primary);">
-          <div>
-            <div style="font-size: 13px; font-weight: 600;">Enable Negative Marking for Incorrect Answers</div>
-            <div style="font-size: 11px; color: var(--text-muted);">Deduct marks for wrong answers</div>
+        <label class="oui-group-item" style="cursor:pointer;">
+          <div class="oui-group-item__text">
+            <div class="oui-group-item__title">Enable Negative Marking</div>
+            <div class="oui-group-item__meta">Deduct marks for wrong answers</div>
           </div>
+          <input type="checkbox" name="negative_marking" id="negMarkCheck" value="1" {% if quiz.negative_marking %}checked{% endif %} onchange="document.getElementById('negRateBox').style.display = this.checked ? 'block' : 'none';" style="width:18px; height:18px; accent-color: var(--accent-primary);">
         </label>
 
-        <div id="negRateBox" style="display: {% if quiz.negative_marking %}block{% else %}none{% endif %}; padding-left: 28px; margin-top: 6px;">
-          <label class="form-label" for="negative_mark_rate" style="font-size: 12px;">Deduction Penalty Rate (e.g. 0.25 = 25%)</label>
-          <input type="number" name="negative_mark_rate" id="negative_mark_rate" class="form-control" value="{{ quiz.negative_mark_rate }}" step="0.05" min="0.05" max="1.0" style="max-width: 140px;">
+        <div id="negRateBox" class="oui-group-item" style="display: {% if quiz.negative_marking %}flex{% else %}none{% endif %};">
+          <div style="width:100%;">
+            <label class="form-label" for="negative_mark_rate">Deduction Penalty Rate (e.g. 0.25 = 25%)</label>
+            <input type="number" name="negative_mark_rate" id="negative_mark_rate" class="oui-input" value="{{ quiz.negative_mark_rate }}" step="0.05" min="0.05" max="1.0" style="max-width: 160px; margin-top: 6px;">
+          </div>
         </div>
       </div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; padding-top: 18px; border-top: 1px solid var(--border-subtle);">
-        <a href="{{ url_for('teacher.list_quizzes') }}" class="btn btn-secondary">Cancel</a>
-        <button type="submit" class="btn btn-primary" style="padding: 12px 28px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap: 12px; flex-wrap:wrap;">
+        <a href="{{ url_for('teacher.list_quizzes') }}" class="oui-btn oui-btn--secondary">Cancel</a>
+        <button type="submit" class="oui-btn oui-btn--primary">
           <i data-lucide="save" style="width: 16px; height: 16px;"></i>
           <span>Save Changes</span>
         </button>

@@ -1,0 +1,77 @@
+/* ==========================================================================
+   QuizMaster — One UI 9.0 Motion System
+   ========================================================================== */
+
+@keyframes ouiFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ouiToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ouiShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Staggered Page & Card Entrance */
+.oui-reveal {
+  opacity: 0;
+  animation: ouiFadeSlideUp var(--dur-entrance) var(--ease-oneui) forwards;
+}
+
+.oui-reveal--1 { animation-delay: 30ms; }
+.oui-reveal--2 { animation-delay: 75ms; }
+.oui-reveal--3 { animation-delay: 120ms; }
+.oui-reveal--4 { animation-delay: 165ms; }
+.oui-reveal--5 { animation-delay: 210ms; }
+.oui-reveal--6 { animation-delay: 255ms; }
+
+/* Skeleton Shimmer */
+.oui-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-secondary) 25%,
+    var(--surface-elevated) 50%,
+    var(--surface-secondary) 75%
+  );
+  background-size: 200% 100%;
+  animation: ouiShimmer 1.4s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .oui-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

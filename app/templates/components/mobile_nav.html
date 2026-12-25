@@ -1,0 +1,56 @@
+{% if current_user %}
+<nav class="oui-mobile-nav" aria-label="Mobile Navigation">
+  {% if current_user.role.name == 'teacher' %}
+    <a href="{{ url_for('teacher.dashboard') }}" class="oui-mobile-nav__item {% if request.endpoint == 'teacher.dashboard' %}active{% endif %}">
+      <i data-lucide="layout-dashboard" style="width:18px; height:18px;"></i>
+      <span>Home</span>
+    </a>
+    <a href="{{ url_for('teacher.list_quizzes') }}" class="oui-mobile-nav__item {% if request.endpoint in ['teacher.list_quizzes', 'teacher.create_quiz', 'teacher.edit_quiz', 'teacher.manage_questions', 'teacher.quiz_results'] %}active{% endif %}">
+      <i data-lucide="file-question" style="width:18px; height:18px;"></i>
+      <span>Quizzes</span>
+    </a>
+    <a href="{{ url_for('teacher.question_banks') }}" class="oui-mobile-nav__item {% if request.endpoint in ['teacher.question_banks', 'teacher.question_bank_detail'] %}active{% endif %}">
+      <i data-lucide="database" style="width:18px; height:18px;"></i>
+      <span>Bank</span>
+    </a>
+    <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="oui-mobile-nav__item {% if request.endpoint in ['teacher.ai_generate_quiz', 'ai.hub'] %}active{% endif %}">
+      <i data-lucide="sparkles" style="width:18px; height:18px;"></i>
+      <span>AI Quiz</span>
+    </a>
+  {% elif current_user.role.name == 'student' %}
+    <a href="{{ url_for('student.dashboard') }}" class="oui-mobile-nav__item {% if request.endpoint == 'student.dashboard' %}active{% endif %}">
+      <i data-lucide="layout-dashboard" style="width:18px; height:18px;"></i>
+      <span>Home</span>
+    </a>
+    <a href="{{ url_for('student.browse_quizzes') }}" class="oui-mobile-nav__item {% if request.endpoint in ['student.browse_quizzes', 'student.quiz_details', 'student.take_quiz'] %}active{% endif %}">
+      <i data-lucide="book-open" style="width:18px; height:18px;"></i>
+      <span>Quizzes</span>
+    </a>
+    <a href="{{ url_for('student.history') }}" class="oui-mobile-nav__item {% if request.endpoint in ['student.history', 'student.view_result'] %}active{% endif %}">
+      <i data-lucide="award" style="width:18px; height:18px;"></i>
+      <span>Results</span>
+    </a>
+    <a href="{{ url_for('auth.profile') }}" class="oui-mobile-nav__item {% if request.endpoint == 'auth.profile' %}active{% endif %}">
+      <i data-lucide="user" style="width:18px; height:18px;"></i>
+      <span>Profile</span>
+    </a>
+  {% elif current_user.role.name == 'admin' %}
+    <a href="{{ url_for('admin.dashboard') }}" class="oui-mobile-nav__item {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+      <i data-lucide="shield-check" style="width:18px; height:18px;"></i>
+      <span>Home</span>
+    </a>
+    <a href="{{ url_for('admin.users_list') }}" class="oui-mobile-nav__item {% if request.endpoint == 'admin.users_list' %}active{% endif %}">
+      <i data-lucide="users" style="width:18px; height:18px;"></i>
+      <span>Users</span>
+    </a>
+    <a href="{{ url_for('admin.quizzes_list') }}" class="oui-mobile-nav__item {% if request.endpoint == 'admin.quizzes_list' %}active{% endif %}">
+      <i data-lucide="layers" style="width:18px; height:18px;"></i>
+      <span>Quizzes</span>
+    </a>
+    <a href="{{ url_for('admin.settings') }}" class="oui-mobile-nav__item {% if request.endpoint == 'admin.settings' %}active{% endif %}">
+      <i data-lucide="sliders" style="width:18px; height:18px;"></i>
+      <span>Settings</span>
+    </a>
+  {% endif %}
+</nav>
+{% endif %}

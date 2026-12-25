@@ -1,168 +1,175 @@
 {% extends "base.html" %}
 
 {% block title %}Examination Scorecard — {{ quiz.title }}{% endblock %}
-{% block page_heading %}Examination Evaluation & Scorecard{% endblock %}
+{% block page_heading %}Quiz Results{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/quiz-session.css') }}">
+{% endblock %}
 
 {% block content %}
-<div style="max-width: 900px; margin: 0 auto; display:flex; flex-direction:column; gap: 24px;">
+<div style="max-width: 920px; margin: 0 auto;" class="oui-stack">
 
-  <!-- Hero Performance Banner -->
-  <div class="qm-card" style="background: linear-gradient(135deg, {% if result.is_passed %}rgba(16, 185, 129, 0.15){% else %}rgba(239, 68, 68, 0.15){% endif %}, rgba(59, 130, 246, 0.1)); border-color: {% if result.is_passed %}rgba(16, 185, 129, 0.3){% else %}rgba(239, 68, 68, 0.3){% endif %}; text-align: center; padding: 36px 24px;">
-    
-    <div style="width: 64px; height: 64px; border-radius: 50%; background-color: {% if result.is_passed %}rgba(16, 185, 129, 0.2){% else %}rgba(239, 68, 68, 0.2){% endif %}; color: {% if result.is_passed %}var(--success){% else %}#f87171{% endif %}; display:inline-flex; align-items:center; justify-content:center; margin-bottom: 16px;">
-      {% if result.is_passed %}
-        <i data-lucide="check-circle" style="width: 36px; height: 36px;"></i>
-      {% else %}
-        <i data-lucide="x-circle" style="width: 36px; height: 36px;"></i>
-      {% endif %}
+  <!-- Circular Score Hero (Samsung Health / Device Care inspired) -->
+  <section class="oui-card oui-card--hero oui-reveal oui-reveal--1" style="text-align: center;">
+    {% set ring_circumference = 477.52 %}
+    {% set pct_clamped = [0, [100, result.percentage]|min]|max %}
+    {% set ring_offset = ring_circumference * (1 - pct_clamped / 100.0) %}
+
+    <div class="oui-score-ring-wrap">
+      <svg class="oui-score-ring-svg" viewBox="0 0 176 176" aria-hidden="true">
+        <circle class="oui-score-ring-bg" cx="88" cy="88" r="76"></circle>
+        <circle id="scoreRingCircle"
+                class="oui-score-ring-fill"
+                cx="88" cy="88" r="76"
+                stroke="{{ 'var(--success)' if result.is_passed else 'var(--error)' }}"
+                stroke-dasharray="{{ ring_circumference }}"
+                stroke-dashoffset="{{ ring_circumference }}"
+                data-target-offset="{{ ring_offset }}"></circle>
+      </svg>
+      <div class="oui-score-ring-center">
+        <span class="oui-stat-value" data-countup="{{ result.percentage }}" data-suffix="%">{{ result.percentage }}%</span>
+        <span class="oui-caption" style="font-weight: 600;">{{ result.score_obtained }} / {{ result.maximum_score }} pts</span>
+      </div>
     </div>
 
-    <h2 style="font-size: 26px; font-weight: 800; letter-spacing: -0.5px;">
-      {% if result.is_passed %}
-        Congratulations! You Passed
-      {% else %}
-        Assessment Complete — Passing Threshold Not Met
-      {% endif %}
-    </h2>
-    <p style="font-size: 14px; color: var(--text-muted); margin-top: 6px;">
+    <span class="oui-pill {{ 'oui-pill--success' if result.is_passed else 'oui-pill--error' }}" style="margin-bottom: 10px;">
+      {{ 'Passed' if result.is_passed else 'Passing Threshold Not Met' }}
+    </span>
+
+    <h1 class="oui-page-title">
+      {% if result.is_passed %}Congratulations!{% else %}Assessment Complete{% endif %}
+    </h1>
+    <p class="oui-subtitle" style="margin-top: 6px;">
       {{ quiz.title }} • {{ quiz.subject }} • Completed {{ result.completed_at.strftime("%B %d, %Y at %H:%M UTC") }}
     </p>
 
-    <!-- Score Big Counter -->
-    <div style="margin: 24px 0; display:flex; justify-content:center; align-items:baseline; gap: 8px;">
-      <span style="font-size: 56px; font-weight: 900; letter-spacing: -1px; color: var(--text-main);">{{ result.score_obtained }}</span>
-      <span style="font-size: 24px; color: var(--text-muted); font-weight:600;">/ {{ result.maximum_score }} pts</span>
-      <span style="font-size: 28px; font-weight: 800; margin-left: 14px; color: {% if result.is_passed %}var(--success){% else %}#f87171{% endif %};">
-        ({{ result.percentage }}%)
-      </span>
-    </div>
-
-    <!-- Quick action buttons -->
-    <div style="display:flex; justify-content:center; gap: 12px; flex-wrap:wrap;">
-      <a href="{{ url_for('student.download_result_pdf', result_id=result.id) }}" class="btn btn-primary" style="padding: 12px 24px;">
+    <div style="display:flex; justify-content:center; gap: 10px; flex-wrap:wrap; margin-top: 22px;">
+      <a href="{{ url_for('student.download_result_pdf', result_id=result.id) }}" class="oui-btn oui-btn--primary">
         <i data-lucide="file-down" style="width: 16px; height: 16px;"></i>
-        <span>Download Official PDF Scorecard</span>
+        <span>Download PDF Scorecard</span>
       </a>
-      <a href="{{ url_for('student.browse_quizzes') }}" class="btn btn-secondary" style="padding: 12px 20px;">
-        <span>Return to Catalog</span>
+      <a href="{{ url_for('student.dashboard') }}" class="oui-btn oui-btn--secondary">
+        <span>Return to Dashboard</span>
       </a>
     </div>
+  </section>
 
-  </div>
-
-  <!-- Detailed Metric Chips -->
-  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px;">
-    <div class="qm-card" style="padding: 16px; text-align:center;">
-      <div style="font-size: 11px; color: var(--text-muted); text-transform:uppercase; font-weight:600;">Total Questions</div>
-      <div style="font-size: 22px; font-weight:800; margin-top: 4px;">{{ result.total_questions }}</div>
+  <!-- Detailed Metric Cards -->
+  <section style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;" class="oui-reveal oui-reveal--2">
+    <div class="oui-card oui-card--compact" style="text-align:center;">
+      <div class="oui-caption">Total Questions</div>
+      <div class="oui-stat-value" style="font-size: 1.5rem; margin-top: 4px;">{{ result.total_questions }}</div>
     </div>
-    <div class="qm-card" style="padding: 16px; text-align:center;">
-      <div style="font-size: 11px; color: var(--text-muted); text-transform:uppercase; font-weight:600;">Answered</div>
-      <div style="font-size: 22px; font-weight:800; margin-top: 4px; color: var(--accent-primary);">{{ result.answered_questions }}</div>
+    <div class="oui-card oui-card--compact" style="text-align:center;">
+      <div class="oui-caption">Answered</div>
+      <div class="oui-stat-value" style="font-size: 1.5rem; margin-top: 4px; color: var(--accent-primary);">{{ result.answered_questions }}</div>
     </div>
-    <div class="qm-card" style="padding: 16px; text-align:center;">
-      <div style="font-size: 11px; color: var(--text-muted); text-transform:uppercase; font-weight:600;">Correct Answers</div>
-      <div style="font-size: 22px; font-weight:800; margin-top: 4px; color: var(--success);">{{ result.correct_answers }}</div>
+    <div class="oui-card oui-card--compact" style="text-align:center;">
+      <div class="oui-caption">Correct</div>
+      <div class="oui-stat-value" style="font-size: 1.5rem; margin-top: 4px; color: var(--success);">{{ result.correct_answers }}</div>
     </div>
-    <div class="qm-card" style="padding: 16px; text-align:center;">
-      <div style="font-size: 11px; color: var(--text-muted); text-transform:uppercase; font-weight:600;">Incorrect Answers</div>
-      <div style="font-size: 22px; font-weight:800; margin-top: 4px; color: var(--danger);">{{ result.incorrect_answers }}</div>
+    <div class="oui-card oui-card--compact" style="text-align:center;">
+      <div class="oui-caption">Incorrect</div>
+      <div class="oui-stat-value" style="font-size: 1.5rem; margin-top: 4px; color: var(--error);">{{ result.incorrect_answers }}</div>
     </div>
-    <div class="qm-card" style="padding: 16px; text-align:center;">
-      <div style="font-size: 11px; color: var(--text-muted); text-transform:uppercase; font-weight:600;">Unanswered</div>
-      <div style="font-size: 22px; font-weight:800; margin-top: 4px; color: var(--text-muted);">{{ result.unanswered_questions }}</div>
+    <div class="oui-card oui-card--compact" style="text-align:center;">
+      <div class="oui-caption">Unanswered</div>
+      <div class="oui-stat-value" style="font-size: 1.5rem; margin-top: 4px; color: var(--text-secondary);">{{ result.unanswered_questions }}</div>
     </div>
-  </div>
+  </section>
 
   <!-- Question by Question Breakdown -->
   {% if quiz.allow_result_view %}
-  <div class="qm-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+  <section class="oui-card oui-reveal oui-reveal--3">
+    <div class="oui-card-header">
       <div>
-        <h3 style="font-size: 18px; font-weight: 700;">Question Breakdown & Solutions</h3>
-        <p style="font-size: 13px; color: var(--text-muted);">Review your responses and detailed explanations</p>
+        <h2 class="oui-card-title">Question Breakdown &amp; Solutions</h2>
+        <p class="oui-caption" style="margin-top: 2px;">Review your responses and detailed explanations</p>
       </div>
-      <span class="badge badge-primary">Detailed Review</span>
+      <span class="oui-pill oui-pill--accent">Review</span>
     </div>
 
-    <div style="display:flex; flex-direction:column; gap: 20px;">
+    <div style="display:flex; flex-direction:column; gap: 16px;">
       {% for item in questions_analysis %}
       {% set q = item.question %}
-      <div style="background-color: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 18px;">
-        
+      <div class="oui-card oui-card--compact oui-card--tonal">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 12px; gap: 12px;">
           <div>
-            <span style="font-size: 12px; font-weight:700; color: var(--text-muted);">Question {{ loop.index }}</span>
-            <h4 style="font-size: 15px; font-weight: 700; margin-top: 4px; color: var(--text-main);">{{ q.prompt }}</h4>
+            <span class="oui-caption" style="font-weight:700;">Question {{ loop.index }}</span>
+            <h3 style="font-size: 0.9375rem; font-weight: 700; margin-top: 4px;">{{ q.prompt }}</h3>
           </div>
-          <div>
-            {% if item.is_correct %}
-              <span class="badge badge-success">+{{ item.marks_obtained }} pts</span>
-            {% else %}
-              <span class="badge badge-danger">{{ item.marks_obtained }} pts</span>
-            {% endif %}
-          </div>
+          <span class="oui-pill {{ 'oui-pill--success' if item.is_correct else 'oui-pill--error' }}">
+            {{ '+' if item.is_correct else '' }}{{ item.marks_obtained }} pts
+          </span>
         </div>
 
-        <!-- Options list -->
         <div style="display:flex; flex-direction:column; gap: 8px; margin-bottom: 12px;">
           {% for opt in q.options %}
           {% set was_selected = opt.id in item.user_selected_ids %}
           {% set is_correct_opt = opt.is_correct %}
 
-          <div style="padding: 10px 14px; border-radius: 10px; font-size: 13px; display:flex; align-items:center; justify-content:space-between; 
+          <div style="padding: 10px 14px; border-radius: var(--radius-xs); font-size: 0.875rem; display:flex; align-items:center; justify-content:space-between; gap: 8px; flex-wrap:wrap;
             {% if is_correct_opt %}
-              background-color: rgba(16, 185, 129, 0.12); border: 1px solid var(--success); color: var(--text-main); font-weight: 600;
+              background-color: var(--success-container); color: var(--text-primary); font-weight: 600;
             {% elif was_selected and not is_correct_opt %}
-              background-color: rgba(239, 68, 68, 0.12); border: 1px solid var(--danger); color: #f87171;
+              background-color: var(--error-container); color: var(--error); font-weight: 600;
             {% else %}
-              background-color: var(--bg-main); border: 1px solid var(--border-subtle); color: var(--text-muted);
+              background-color: var(--surface-primary); color: var(--text-secondary);
             {% endif %}">
-            
             <div style="display:flex; align-items:center; gap: 10px;">
               {% if was_selected %}
-                <i data-lucide="check" style="width: 14px; height: 14px; color: {% if is_correct_opt %}var(--success){% else %}var(--danger){% endif %};"></i>
+                <i data-lucide="check" style="width: 15px; height: 15px; color: {% if is_correct_opt %}var(--success){% else %}var(--error){% endif %};"></i>
               {% else %}
-                <span style="width: 14px; height: 14px; display:inline-block;"></span>
+                <span style="width: 15px; display:inline-block;"></span>
               {% endif %}
               <span>{{ opt.option_text }}</span>
             </div>
 
             <div>
               {% if was_selected and is_correct_opt %}
-                <span class="badge badge-success" style="font-size:10px;">Your Choice (Correct)</span>
+                <span class="oui-pill oui-pill--success" style="font-size:0.6875rem;">Your Choice (Correct)</span>
               {% elif was_selected and not is_correct_opt %}
-                <span class="badge badge-danger" style="font-size:10px;">Your Choice (Incorrect)</span>
+                <span class="oui-pill oui-pill--error" style="font-size:0.6875rem;">Your Choice (Incorrect)</span>
               {% elif is_correct_opt %}
-                <span class="badge badge-success" style="font-size:10px;">Correct Answer</span>
+                <span class="oui-pill oui-pill--success" style="font-size:0.6875rem;">Correct Answer</span>
               {% endif %}
             </div>
-
           </div>
           {% endfor %}
         </div>
 
-        <!-- Answer Explanation -->
         {% if item.explanation %}
-        <div style="background-color: rgba(59, 130, 246, 0.08); border-left: 3px solid var(--accent-primary); padding: 12px 16px; border-radius: 8px; font-size: 13px; line-height: 1.5; color: var(--text-main);">
-          <div style="font-weight: 700; color: #60a5fa; margin-bottom: 4px; display:flex; align-items:center; gap: 6px;">
+        <div style="background-color: var(--accent-container); padding: 12px 16px; border-radius: var(--radius-xs); font-size: 0.8125rem; line-height: 1.5; color: var(--text-primary);">
+          <div style="font-weight: 700; color: var(--accent-primary); margin-bottom: 4px; display:flex; align-items:center; gap: 6px;">
             <i data-lucide="info" style="width: 14px; height: 14px;"></i>
-            <span>Pedagogical Explanation:</span>
+            <span>Explanation</span>
           </div>
           <div>{{ item.explanation }}</div>
         </div>
         {% endif %}
-
       </div>
       {% endfor %}
     </div>
-
-  </div>
+  </section>
   {% else %}
-  <div class="qm-card" style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px;">
-    The instructor has configured detailed question breakdown to be withheld for this assessment.
+  <div class="oui-card" style="text-align: center;">
+    <p class="oui-subtitle">The instructor has configured detailed question breakdown to be withheld for this assessment.</p>
   </div>
   {% endif %}
 
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const circle = document.getElementById('scoreRingCircle');
+    if (circle) {
+      requestAnimationFrame(() => {
+        circle.style.strokeDashoffset = circle.getAttribute('data-target-offset');
+      });
+    }
+  });
+</script>
 {% endblock %}

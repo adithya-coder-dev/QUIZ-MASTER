@@ -1,428 +1,285 @@
-
 {% extends "base.html" %}
 
-{% block title %}Sign In — Quiz Master{% endblock %}
+{% block title %}Sign In — QuizMaster{% endblock %}
 {% block page_heading %}Account Authentication{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/auth.css') }}">
+{% endblock %}
+
 {% block content %}
+<div class="qm-auth-page">
+  <div class="qm-auth-shell">
 
-<style>
-  .qm-auth-container {
-    max-width: 850px;
-    min-height: 510px;
-    margin: 40px auto;
-    position: relative;
-    overflow: hidden;
-    border: 1px solid var(--border-subtle);
-    border-radius: 18px;
-    background: var(--bg-card);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-  }
+    <!-- LEFT PANEL: Authentication -->
+    <section class="qm-auth-panel qm-auth-panel--login" aria-label="Sign in form">
+      <div class="qm-auth-brand">
+        <div class="qm-auth-logo" aria-hidden="true">QM</div>
+        <span class="qm-auth-brand-name">QuizMaster</span>
+      </div>
 
-  .qm-auth-form {
-    position: absolute;
-    top: 0;
-    width: 50%;
-    height: 100%;
-    padding: 35px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    transition: all 0.7s ease-in-out;
-    background: var(--bg-card);
-  }
+      <div class="qm-auth-header">
+        <h1>Welcome back.</h1>
+        <p>Continue your learning journey.</p>
+      </div>
 
-  .qm-login-form {
-    left: 0;
-    z-index: 2;
-  }
+      <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" class="qm-auth-form-stack">
+        {{ form.hidden_tag() }}
 
-  .qm-register-info {
-    left: 0;
-    opacity: 0;
-    z-index: 1;
-    text-align: center;
-    transform: translateX(-15%);
-    pointer-events: none;
-  }
-
-  .qm-auth-container.active .qm-login-form {
-    transform: translateX(100%);
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .qm-auth-container.active .qm-register-info {
-    transform: translateX(100%);
-    opacity: 1;
-    z-index: 5;
-    pointer-events: auto;
-  }
-
-  /* Sliding overlay */
-  .qm-auth-overlay-container {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 50%;
-    height: 100%;
-    overflow: hidden;
-    z-index: 10;
-    transition: transform 0.7s ease-in-out;
-  }
-
-  .qm-auth-container.active .qm-auth-overlay-container {
-    transform: translateX(-100%);
-  }
-
-  .qm-auth-overlay {
-    position: relative;
-    left: -100%;
-    width: 200%;
-    height: 100%;
-    background: linear-gradient(
-      135deg,
-      var(--accent-primary),
-      #172554
-    );
-    color: white;
-    transition: transform 0.7s ease-in-out;
-  }
-
-  .qm-auth-container.active .qm-auth-overlay {
-    transform: translateX(50%);
-  }
-
-  .qm-auth-overlay-panel {
-    position: absolute;
-    top: 0;
-    width: 50%;
-    height: 100%;
-    padding: 35px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-  }
-
-  .qm-overlay-left {
-    transform: translateX(-20%);
-    transition: transform 0.7s ease-in-out;
-  }
-
-  .qm-auth-container.active .qm-overlay-left {
-    transform: translateX(0);
-  }
-
-  .qm-overlay-right {
-    right: 0;
-    transform: translateX(0);
-    transition: transform 0.7s ease-in-out;
-  }
-
-  .qm-auth-container.active .qm-overlay-right {
-    transform: translateX(20%);
-  }
-
-  .qm-auth-overlay h2 {
-    font-size: 27px;
-    font-weight: 800;
-    color: white;
-    margin-bottom: 14px;
-  }
-
-  .qm-auth-overlay p {
-    color: rgba(255,255,255,0.85);
-    font-size: 14px;
-    line-height: 1.7;
-    margin-bottom: 25px;
-  }
-
-  .qm-auth-overlay button {
-    padding: 11px 28px;
-    border: 1px solid white;
-    border-radius: 8px;
-    background: transparent;
-    color: white;
-    font-weight: 700;
-    cursor: pointer;
-    transition: 0.25s;
-  }
-
-  .qm-auth-overlay button:hover {
-    background: white;
-    color: var(--accent-primary);
-  }
-
-  .qm-auth-icon {
-    font-size: 55px;
-    margin-bottom: 20px;
-  }
-
-  .qm-register-links {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    margin-top: 20px;
-  }
-
-  .qm-register-links a {
-    display: block;
-    padding: 12px;
-    border: 1px solid var(--border-subtle);
-    border-radius: 9px;
-    color: var(--accent-primary);
-    text-decoration: none;
-    font-weight: 600;
-    transition: 0.25s;
-  }
-
-  .qm-register-links a:hover {
-    background: rgba(128,128,128,0.08);
-    transform: translateY(-2px);
-  }
-
-  .qm-form-heading {
-    text-align: center;
-    margin-bottom: 24px;
-  }
-
-  .qm-form-heading h2 {
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.3px;
-  }
-
-  .qm-form-heading p {
-    font-size: 13px;
-    color: var(--text-muted);
-    margin-top: 4px;
-  }
-
-  .qm-auth-form .form-group {
-    margin-bottom: 17px;
-  }
-
-  .qm-auth-form .btn {
-    margin-top: 5px;
-  }
-
-  .qm-mobile-register {
-    display: none;
-  }
-
-  @media (max-width: 650px) {
-    .qm-auth-container {
-      min-height: 600px;
-      margin: 15px 10px;
-    }
-
-    .qm-auth-form {
-      width: 100%;
-      padding: 25px;
-    }
-
-    .qm-login-form {
-      width: 100%;
-    }
-
-    .qm-auth-overlay-container {
-      display: none;
-    }
-
-    .qm-register-info {
-      display: none;
-    }
-
-    .qm-mobile-register {
-      display: block;
-      margin-top: 22px;
-      text-align: center;
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-
-    .qm-mobile-register a {
-      color: var(--accent-primary);
-      font-weight: 600;
-      text-decoration: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .qm-auth-form,
-    .qm-auth-overlay-container,
-    .qm-auth-overlay,
-    .qm-overlay-left,
-    .qm-overlay-right {
-      transition: none;
-    }
-  }
-</style>
-
-<div class="qm-auth-container" id="qmAuthContainer">
-
-  <!-- LOGIN FORM -->
-  <div class="qm-auth-form qm-login-form">
-
-    <div class="qm-form-heading">
-      <div style="text-align: center; margin-bottom: 24px;">
-        <div style="width: 44px; height: 44px; border-radius: 12px; background-color: var(--accent-primary); display:inline-flex; align-items:center; justify-content:center; color:white; font-size:20px; font-weight:800; margin-bottom: 12px; box-shadow: 0 4px 14px var(--accent-glow);">
-          QM
+        <div class="form-group">
+          <label class="form-label" for="username_or_email">Username or Email</label>
+          <div class="qm-input-wrap">
+            <span class="qm-input-icon" aria-hidden="true">
+              <i data-lucide="user" style="width: 17px; height: 17px;"></i>
+            </span>
+            {{ form.username_or_email(class="form-control qm-input", placeholder="e.g. alex@university.edu or student_alex", autofocus=True, autocomplete="username") }}
+          </div>
+          {% for error in form.username_or_email.errors %}
+            <span class="qm-field-error">{{ error }}</span>
+          {% endfor %}
         </div>
 
-        <h2>Welcome to Quiz Master</h2>
-
-        <p>Sign in to access your examinations, reports, or classroom tools</p>
-      </div>
-    </div>
-
-    <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
-      {{ form.hidden_tag() }}
-
-      <div class="form-group">
-        <label class="form-label" for="username_or_email">Username or Email</label>
-        {{ form.username_or_email(class="form-control", placeholder="e.g. alex@university.edu or student_alex", autofocus=True) }}
-
-        {% for error in form.username_or_email.errors %}
-          <span style="font-size: 12px; color: var(--danger);">{{ error }}</span>
-        {% endfor %}
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="password">Password</label>
-        {{ form.password(class="form-control", placeholder="Enter your account password") }}
-
-        {% for error in form.password.errors %}
-          <span style="font-size: 12px; color: var(--danger);">{{ error }}</span>
-        {% endfor %}
-      </div>
-
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 20px; font-size: 13px;">
-        <label style="display:flex; align-items:center; gap: 8px; cursor:pointer; color: var(--text-muted);">
-          {{ form.remember() }}
-          <span>Remember me</span>
-        </label>
-      </div>
-
-      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">
-        <i data-lucide="log-in" style="width: 16px; height: 16px;"></i>
-        <span>Sign In</span>
-      </button>
-    </form>
-
-    <!-- Mobile registration links -->
-    <div class="qm-mobile-register">
-      New student?
-      <a href="{{ url_for('auth.register') }}">Create Student Account</a>
-      <br><br>
-      Educator?
-      <a href="{{ url_for('auth.register_teacher') }}">Register as Teacher</a>
-    </div>
-
-  </div>
-
-
-  <!-- REGISTRATION INFORMATION PANEL -->
-  <div class="qm-auth-form qm-register-info">
-
-    <div class="qm-auth-icon">
-      <i data-lucide="users"></i>
-    </div>
-
-    <h2>Join Quiz Master</h2>
-
-    <p style="color: var(--text-muted); font-size: 14px; line-height: 1.7;">
-      Choose how you would like to get started with Quiz Master.
-      Create an account and begin your journey.
-    </p>
-
-    <div class="qm-register-links">
-
-      <a href="{{ url_for('auth.register') }}">
-        <i data-lucide="user-plus"></i>
-        Create Student Account
-      </a>
-
-      <a href="{{ url_for('auth.register_teacher') }}">
-        <i data-lucide="graduation-cap"></i>
-        Register as Teacher
-      </a>
-
-    </div>
-
-  </div>
-
-
-  <!-- SLIDING OVERLAY -->
-  <div class="qm-auth-overlay-container">
-
-    <div class="qm-auth-overlay">
-
-      <!-- Initial panel -->
-      <div class="qm-auth-overlay-panel qm-overlay-right">
-
-        <div class="qm-auth-icon">
-          <i data-lucide="brain-circuit"></i>
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div class="qm-input-wrap">
+            <span class="qm-input-icon" aria-hidden="true">
+              <i data-lucide="lock" style="width: 17px; height: 17px;"></i>
+            </span>
+            {{ form.password(class="form-control qm-input qm-input--has-toggle", placeholder="Enter your account password", autocomplete="current-password") }}
+            <button type="button" class="qm-password-toggle" id="toggleLoginPassword" aria-label="Show password" aria-pressed="false" title="Show password">
+              <i data-lucide="eye" id="toggleLoginPasswordEye" style="width: 17px; height: 17px;"></i>
+              <i data-lucide="eye-off" id="toggleLoginPasswordEyeOff" style="width: 17px; height: 17px; display: none;"></i>
+            </button>
+          </div>
+          {% for error in form.password.errors %}
+            <span class="qm-field-error">{{ error }}</span>
+          {% endfor %}
         </div>
 
-        <h2>Welcome Back!</h2>
+        <div class="qm-checkbox-row">
+          <label class="qm-checkbox-label">
+            {{ form.remember() }}
+            <span>Remember me</span>
+          </label>
+        </div>
 
-        <p>
-          Your learning journey continues here.
-          Sign in to access your quizzes, results, and learning dashboard.
+        <button type="submit" class="oui-btn oui-btn--primary qm-btn-primary qm-auth-submit">
+          <span>Sign In</span>
+          <i data-lucide="arrow-right" class="qm-btn-arrow" style="width: 17px; height: 17px;"></i>
+        </button>
+      </form>
+
+      <div class="qm-auth-footer">
+        <span class="qm-auth-footer-text">New to QuizMaster? Create account.</span>
+        <div class="qm-auth-footer-links">
+          <a href="{{ url_for('auth.register') }}">
+            <i data-lucide="user-plus" style="width: 14px; height: 14px;"></i>
+            <span>Student Account</span>
+          </a>
+          <a href="{{ url_for('auth.register_teacher') }}">
+            <i data-lucide="graduation-cap" style="width: 14px; height: 14px;"></i>
+            <span>Educator Account</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Product Introduction -->
+    <section class="qm-intro-panel qm-intro-panel--login" aria-label="About QuizMaster">
+      <div class="qm-intro-grid-bg" aria-hidden="true"></div>
+      <div class="qm-intro-glow" aria-hidden="true"></div>
+
+      <!-- Restrained Decorative Progress Ring & Question Motif -->
+      <svg class="qm-intro-svg-decor" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <circle cx="60" cy="60" r="48" stroke="#303030" stroke-width="4" stroke-dasharray="6 6"/>
+        <circle cx="60" cy="60" r="36" stroke="#FF6B1A" stroke-width="4" stroke-linecap="round" stroke-dasharray="165 226" transform="rotate(-90 60 60)"/>
+        <path d="M53 50C53 45.8 56.2 43 60.2 43C64.2 43 67 45.6 67 49.2C67 52.3 64.8 54 62.1 55.6C60.1 56.8 59.5 58 59.5 60.5V62" stroke="#FF8C42" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="59.5" cy="69" r="2.2" fill="#FF6B1A"/>
+      </svg>
+
+      <div class="qm-intro-content">
+        <div class="qm-intro-eyebrow">
+          <span class="qm-intro-eyebrow-dot" aria-hidden="true"></span>
+          <span>THE SMARTER WAY TO LEARN</span>
+        </div>
+
+        <h2 class="qm-intro-heading">
+          Learn.<br>
+          Challenge.<br>
+          <span class="qm-accent-word">Grow.</span>
+        </h2>
+
+        <p class="qm-intro-desc">
+          An interactive assessment platform designed to make learning, teaching and evaluation simpler.
         </p>
 
-        <button type="button" id="qmShowRegister">
-          Create Account
-        </button>
+        <div class="qm-feature-list">
+          <div class="qm-feature-card">
+            <div class="qm-feature-icon" aria-hidden="true">
+              <i data-lucide="brain" style="width: 20px; height: 20px;"></i>
+            </div>
+            <div>
+              <div class="qm-feature-title">Test your knowledge</div>
+              <div class="qm-feature-sub">Take quizzes and challenge yourself.</div>
+            </div>
+          </div>
 
+          <div class="qm-feature-card">
+            <div class="qm-feature-icon" aria-hidden="true">
+              <i data-lucide="trending-up" style="width: 20px; height: 20px;"></i>
+            </div>
+            <div>
+              <div class="qm-feature-title">Understand your progress</div>
+              <div class="qm-feature-sub">Review scores and performance.</div>
+            </div>
+          </div>
+
+          <div class="qm-feature-card">
+            <div class="qm-feature-icon" aria-hidden="true">
+              <i data-lucide="graduation-cap" style="width: 20px; height: 20px;"></i>
+            </div>
+            <div>
+              <div class="qm-feature-title">Empower teaching</div>
+              <div class="qm-feature-sub">Create and manage assessments.</div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Sliding back panel -->
-      <div class="qm-auth-overlay-panel qm-overlay-left">
-
-        <div class="qm-auth-icon">
-          <i data-lucide="graduation-cap"></i>
+      <!-- Lightweight Product Showcase Carousel -->
+      <div class="qm-carousel" id="qmIntroCarousel" role="region" aria-roledescription="carousel" aria-label="Platform highlights" tabindex="0">
+        <div class="qm-carousel-viewport" aria-live="polite">
+          <div class="qm-carousel-slide is-active" data-slide="0">
+            <div class="qm-carousel-kicker">01 &bull; Focused Practice</div>
+            <div class="qm-carousel-title">Challenge yourself.</div>
+            <div class="qm-carousel-caption">Timed assessments, instant autosave, and clear question navigation.</div>
+          </div>
+          <div class="qm-carousel-slide" data-slide="1">
+            <div class="qm-carousel-kicker">02 &bull; Instant Clarity</div>
+            <div class="qm-carousel-title">See your progress.</div>
+            <div class="qm-carousel-caption">Detailed scorecards, answer reviews, and downloadable PDF reports.</div>
+          </div>
+          <div class="qm-carousel-slide" data-slide="2">
+            <div class="qm-carousel-kicker">03 &bull; Built for Educators</div>
+            <div class="qm-carousel-title">Teach smarter.</div>
+            <div class="qm-carousel-caption">Author quizzes, organize question banks, and analyze cohort results.</div>
+          </div>
         </div>
 
-        <h2>Already a Member?</h2>
-
-        <p>
-          Sign in and continue learning, practicing,
-          and improving your knowledge with Quiz Master.
-        </p>
-
-        <button type="button" id="qmShowLogin">
-          Sign In
-        </button>
-
+        <div class="qm-carousel-controls">
+          <div class="qm-carousel-dots" role="tablist" aria-label="Select slide">
+            <button type="button" class="qm-carousel-dot is-active" data-target="0" aria-label="Slide 1: Challenge yourself" aria-selected="true"></button>
+            <button type="button" class="qm-carousel-dot" data-target="1" aria-label="Slide 2: See your progress" aria-selected="false"></button>
+            <button type="button" class="qm-carousel-dot" data-target="2" aria-label="Slide 3: Teach smarter" aria-selected="false"></button>
+          </div>
+          <div class="qm-carousel-arrows">
+            <button type="button" class="qm-carousel-arrow" id="qmCarouselPrev" aria-label="Previous slide">
+              <i data-lucide="chevron-left" style="width: 15px; height: 15px;"></i>
+            </button>
+            <button type="button" class="qm-carousel-arrow" id="qmCarouselNext" aria-label="Next slide">
+              <i data-lucide="chevron-right" style="width: 15px; height: 15px;"></i>
+            </button>
+          </div>
+        </div>
       </div>
+    </section>
 
-    </div>
   </div>
-
 </div>
 
 <script>
   (function () {
-    const container = document.getElementById("qmAuthContainer");
-    const registerButton = document.getElementById("qmShowRegister");
-    const loginButton = document.getElementById("qmShowLogin");
+    // Password visibility toggle
+    const pwdInput = document.getElementById('password');
+    const toggleBtn = document.getElementById('toggleLoginPassword');
+    const eyeIcon = document.getElementById('toggleLoginPasswordEye');
+    const eyeOffIcon = document.getElementById('toggleLoginPasswordEyeOff');
 
-    if (!container || !registerButton || !loginButton) {
-      return;
+    if (pwdInput && toggleBtn) {
+      toggleBtn.addEventListener('click', function () {
+        const isHidden = pwdInput.type === 'password';
+        pwdInput.type = isHidden ? 'text' : 'password';
+        toggleBtn.setAttribute('aria-pressed', String(isHidden));
+        toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        toggleBtn.title = isHidden ? 'Hide password' : 'Show password';
+        if (eyeIcon) eyeIcon.style.display = isHidden ? 'none' : 'block';
+        if (eyeOffIcon) eyeOffIcon.style.display = isHidden ? 'block' : 'none';
+      });
     }
 
-    registerButton.addEventListener("click", function () {
-      container.classList.add("active");
+    // Lightweight Product Showcase Carousel
+    const carousel = document.getElementById('qmIntroCarousel');
+    if (!carousel) return;
+
+    const slides = carousel.querySelectorAll('.qm-carousel-slide');
+    const dots = carousel.querySelectorAll('.qm-carousel-dot');
+    const prevBtn = document.getElementById('qmCarouselPrev');
+    const nextBtn = document.getElementById('qmCarouselNext');
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let current = 0;
+    let timer = null;
+
+    function goTo(index) {
+      current = (index + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('is-active', i === current));
+      dots.forEach((d, i) => {
+        const active = i === current;
+        d.classList.toggle('is-active', active);
+        d.setAttribute('aria-selected', String(active));
+      });
+    }
+
+    function stopAuto() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    function startAuto() {
+      if (reducedMotion || timer) return;
+      timer = setInterval(() => goTo(current + 1), 7000);
+    }
+
+    dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        stopAuto();
+        goTo(parseInt(dot.dataset.target, 10));
+      });
     });
 
-    loginButton.addEventListener("click", function () {
-      container.classList.remove("active");
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        stopAuto();
+        goTo(current - 1);
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        stopAuto();
+        goTo(current + 1);
+      });
+    }
+
+    carousel.addEventListener('mouseenter', stopAuto);
+    carousel.addEventListener('mouseleave', startAuto);
+    carousel.addEventListener('focusin', stopAuto);
+    carousel.addEventListener('focusout', startAuto);
+    carousel.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stopAuto();
+        goTo(current - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stopAuto();
+        goTo(current + 1);
+      }
     });
+
+    startAuto();
   })();
 </script>
-
 {% endblock %}

@@ -4,646 +4,71 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}Quiz Master{% endblock %} — Comprehensive Assessment Platform</title>
+  <title>{% block title %}QuizMaster{% endblock %} — Assessment Platform</title>
+
+  <!-- Typography: Inter with system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- One UI 9.0 Design System -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/oneui-tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/oneui-dark.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/oneui-light.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/oneui-typography.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/oneui-components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/oneui-navigation.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/oneui-motion.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/oneui-responsive.css') }}">
+
+  <!-- Apply saved or system theme before first paint -->
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 
   <!-- Lucide Icons & Chart.js -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-  <!-- Core Design System: Midnight Blue Modern SaaS -->
-  <style>
-    :root {
-      --bg-main: #0a0f1d;
-      --bg-surface: #111827;
-      --bg-surface-elevated: #1e293b;
-      --border-subtle: #1e293b;
-      --border-accent: #334155;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --accent-primary: #3b82f6;
-      --accent-hover: #2563eb;
-      --accent-glow: rgba(59, 130, 246, 0.25);
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --sidebar-width: 260px;
-    }
-
-    html.light {
-      --bg-main: #f8fafc;
-      --bg-surface: #ffffff;
-      --bg-surface-elevated: #f1f5f9;
-      --border-subtle: #e2e8f0;
-      --border-accent: #cbd5e1;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --accent-primary: #2563eb;
-      --accent-hover: #1d4ed8;
-      --accent-glow: rgba(37, 99, 235, 0.15);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    body {
-      background-color: var(--bg-main);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow-x: hidden;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    /* Layout */
-    .app-wrapper {
-      display: flex;
-      flex: 1;
-      min-height: 100vh;
-    }
-
-    .app-sidebar {
-      width: var(--sidebar-width);
-      background-color: var(--bg-surface);
-      border-right: 1px solid var(--border-subtle);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-      transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 40;
-    }
-
-    .app-sidebar.collapsed {
-      width: 80px;
-    }
-
-    .app-sidebar.collapsed .nav-text,
-    .app-sidebar.collapsed .sidebar-header-text,
-    .app-sidebar.collapsed .sidebar-badge {
-      display: none;
-    }
-
-    .app-sidebar.collapsed .sidebar-nav a {
-      justify-content: center;
-      padding: 12px 0;
-    }
-
-    .app-main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      background-color: var(--bg-main);
-    }
-
-    .app-header {
-      height: 64px;
-      background-color: var(--bg-surface);
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 24px;
-      position: sticky;
-      top: 0;
-      z-index: 30;
-    }
-
-    .content-container {
-      padding: 28px;
-      flex: 1;
-      max-width: 1400px;
-      width: 100%;
-      margin: 0 auto;
-    }
-
-    /* Cards & Components */
-    .qm-card {
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: 24px;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .qm-card:hover {
-      border-color: var(--border-accent);
-    }
-
-    /* Metric Cards */
-    .metric-card {
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .metric-number {
-      font-size: 28px;
-      font-weight: 800;
-      color: var(--text-main);
-      letter-spacing: -0.5px;
-    }
-
-    .metric-label {
-      font-size: 13px;
-      color: var(--text-muted);
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 18px;
-      font-size: 14px;
-      font-weight: 600;
-      border-radius: 10px;
-      cursor: pointer;
-      border: 1px solid transparent;
-      text-decoration: none;
-      transition: all 0.18s ease;
-    }
-
-    .btn-primary {
-      background-color: var(--accent-primary);
-      color: #ffffff;
-      box-shadow: 0 4px 12px var(--accent-glow);
-    }
-    .btn-primary:hover {
-      background-color: var(--accent-hover);
-      transform: translateY(-1px);
-    }
-
-    .btn-secondary {
-      background-color: var(--bg-surface-elevated);
-      color: var(--text-main);
-      border-color: var(--border-subtle);
-    }
-    .btn-secondary:hover {
-      background-color: var(--border-accent);
-    }
-
-    .btn-danger {
-      background-color: rgba(239, 68, 68, 0.15);
-      color: #f87171;
-      border-color: rgba(239, 68, 68, 0.3);
-    }
-    .btn-danger:hover {
-      background-color: #ef4444;
-      color: #ffffff;
-    }
-
-    .btn-success {
-      background-color: rgba(16, 185, 129, 0.15);
-      color: #34d399;
-      border-color: rgba(16, 185, 129, 0.3);
-    }
-    .btn-success:hover {
-      background-color: #10b981;
-      color: #ffffff;
-    }
-
-    .btn-sm {
-      padding: 6px 12px;
-      font-size: 12px;
-      border-radius: 8px;
-    }
-
-    /* Form Inputs */
-    .form-group {
-      margin-bottom: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .form-label {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-main);
-    }
-
-    .form-control {
-      background-color: var(--bg-main);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 14px;
-      color: var(--text-main);
-      outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-      width: 100%;
-    }
-
-    .form-control:focus {
-      border-color: var(--accent-primary);
-      box-shadow: 0 0 0 3px var(--accent-glow);
-    }
-
-    /* Navigation item */
-    .nav-link {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 16px;
-      border-radius: 10px;
-      color: var(--text-muted);
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 500;
-      transition: all 0.15s ease;
-      margin: 2px 12px;
-    }
-
-    .nav-link:hover {
-      color: var(--text-main);
-      background-color: var(--bg-surface-elevated);
-    }
-
-    .nav-link.active {
-      color: #ffffff;
-      background-color: var(--accent-primary);
-      font-weight: 600;
-      box-shadow: 0 4px 12px var(--accent-glow);
-    }
-
-    /* Tables */
-    .qm-table-container {
-      width: 100%;
-      overflow-x: auto;
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      background-color: var(--bg-surface);
-    }
-
-    .qm-table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-      font-size: 13px;
-    }
-
-    .qm-table th {
-      background-color: var(--bg-surface-elevated);
-      color: var(--text-muted);
-      font-weight: 600;
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border-subtle);
-      text-transform: uppercase;
-      font-size: 11px;
-      letter-spacing: 0.5px;
-    }
-
-    .qm-table td {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border-subtle);
-      color: var(--text-main);
-    }
-
-    .qm-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    .qm-table tr:hover td {
-      background-color: rgba(255, 255, 255, 0.02);
-    }
-
-    /* Badges */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 8px;
-      border-radius: 9999px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .badge-primary { background-color: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
-    .badge-success { background-color: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
-    .badge-warning { background-color: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-    .badge-danger { background-color: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
-
-    /* Flash Message Toast System */
-    .toast-container {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .toast-card {
-      min-width: 300px;
-      max-width: 420px;
-      padding: 14px 18px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 500;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-      border: 1px solid var(--border-subtle);
-      animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      background-color: var(--bg-surface);
-      color: var(--text-main);
-    }
-    .toast-success { border-left: 4px solid var(--success); }
-    .toast-danger { border-left: 4px solid var(--danger); }
-    .toast-warning { border-left: 4px solid var(--warning); }
-    .toast-info { border-left: 4px solid var(--accent-primary); }
-
-    @keyframes slideInRight {
-      from { transform: translateX(100%); opacity: 0; }
-      to { transform: translateX(0); opacity: 1; }
-    }
-
-    /* Modal / Dialog */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background-color: rgba(0, 0, 0, 0.7);
-      backdrop-filter: blur(4px);
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-
-    /* Responsive */
-    @media (max-width: 768px) {
-      .app-sidebar {
-        position: fixed;
-        left: -260px;
-        height: 100vh;
-      }
-      .app-sidebar.open-mobile {
-        left: 0;
-      }
-      .content-container {
-        padding: 16px;
-      }
-    }
-  </style>
   {% block extra_head %}{% endblock %}
 </head>
 <body>
 
-  <!-- Toast Notification Container -->
-  <div class="toast-container" id="toastContainer">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        {% for category, message in messages %}
-          <div class="toast-card toast-{{ category }}">
-            <span>{{ message }}</span>
-            <button onclick="this.parentElement.remove()" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">✕</button>
-          </div>
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
-  </div>
+  {% include "components/toast.html" %}
 
   <div class="app-wrapper">
-    
-    <!-- Sidebar Navigation (Only for logged in users) -->
-    {% if current_user %}
-    <aside class="app-sidebar" id="mainSidebar">
-      <!-- Sidebar Header -->
-      <div style="height: 64px; border-bottom: 1px solid var(--border-subtle); display:flex; align-items:center; padding: 0 18px; gap: 12px;">
-        <div style="width: 34px; height: 34px; border-radius: 10px; background-color: var(--accent-primary); display:flex; align-items:center; justify-content:center; font-weight:800; color:white; font-size:16px;">
-          QM
-        </div>
-        <div class="sidebar-header-text">
-          <div style="font-weight: 700; font-size: 15px; letter-spacing: -0.3px;">Quiz Master</div>
-          <div style="font-size: 11px; color: var(--text-muted); text-transform: capitalize;">{{ current_user.role.name }} Portal</div>
-        </div>
-      </div>
+    {% include "components/sidebar.html" %}
 
-      <!-- Navigation Links by Role -->
-      <div class="sidebar-nav" style="padding: 14px 0; display:flex; flex-direction:column; gap: 4px; flex: 1;">
-        
-        {% if current_user.role.name == 'student' %}
-          <a href="{{ url_for('student.dashboard') }}" class="nav-link {% if request.endpoint == 'student.dashboard' %}active{% endif %}">
-            <i data-lucide="layout-dashboard" style="width:18px; height:18px;"></i>
-            <span class="nav-text">Dashboard</span>
-          </a>
-          <a href="{{ url_for('student.browse_quizzes') }}" class="nav-link {% if request.endpoint in ['student.browse_quizzes', 'student.quiz_details', 'student.take_quiz'] %}active{% endif %}">
-            <i data-lucide="book-open" style="width:18px; height:18px;"></i>
-            <span class="nav-text">Explore Quizzes</span>
-          </a>
-          <a href="{{ url_for('student.history') }}" class="nav-link {% if request.endpoint in ['student.history', 'student.view_result'] %}active{% endif %}">
-            <i data-lucide="award" style="width:18px; height:18px;"></i>
-            <span class="nav-text">My Results & History</span>
-          </a>
-        {% endif %}
-
-        {% if current_user.role.name == 'teacher' %}
-          <a href="{{ url_for('teacher.dashboard') }}" class="nav-link {% if request.endpoint == 'teacher.dashboard' %}active{% endif %}">
-            <i data-lucide="layout-dashboard" style="width:18px; height:18px;"></i>
-            <span class="nav-text">Instructor Hub</span>
-          </a>
-          <a href="{{ url_for('teacher.list_quizzes') }}" class="nav-link {% if request.endpoint in ['teacher.list_quizzes', 'teacher.create_quiz', 'teacher.edit_quiz', 'teacher.manage_questions', 'teacher.quiz_results'] %}active{% endif %}">
-            <i data-lucide="file-question" style="width:18px; height:18px;"></i>
-            <span class="nav-text">Quiz Management</span>
-          </a>
-          <a href="{{ url_for('teacher.question_banks') }}" class="nav-link {% if request.endpoint == 'teacher.question_banks' %}active{% endif %}">
-            <i data-lucide="database" style="width:18px; height:18px;"></i>
-            <span class="nav-text">Question Bank</span>
-          </a>
-          <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="nav-link {% if request.endpoint in ['teacher.ai_generate_quiz', 'ai.hub'] %}active{% endif %}" style="{% if request.endpoint not in ['teacher.ai_generate_quiz', 'ai.hub'] %}color: #34d399; background-color: rgba(16, 185, 129, 0.08);{% endif %}">
-            <i data-lucide="sparkles" style="width:18px; height:18px; {% if request.endpoint not in ['teacher.ai_generate_quiz', 'ai.hub'] %}color: #10b981;{% endif %}"></i>
-            <span class="nav-text">Generate AI Quiz</span>
-            <span class="sidebar-badge badge badge-success" style="margin-left: auto;">AI</span>
-          </a>
-        {% endif %}
-
-        {% if current_user.role.name == 'admin' %}
-          <a href="{{ url_for('admin.dashboard') }}" class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
-            <i data-lucide="shield-check" style="width:18px; height:18px;"></i>
-            <span class="nav-text">Administration</span>
-          </a>
-          <a href="{{ url_for('admin.users_list') }}" class="nav-link {% if request.endpoint == 'admin.users_list' %}active{% endif %}">
-            <i data-lucide="users" style="width:18px; height:18px;"></i>
-            <span class="nav-text">User Accounts</span>
-          </a>
-          <a href="{{ url_for('admin.quizzes_list') }}" class="nav-link {% if request.endpoint == 'admin.quizzes_list' %}active{% endif %}">
-            <i data-lucide="layers" style="width:18px; height:18px;"></i>
-            <span class="nav-text">Platform Quizzes</span>
-          </a>
-          <a href="{{ url_for('admin.audit_logs') }}" class="nav-link {% if request.endpoint == 'admin.audit_logs' %}active{% endif %}">
-            <i data-lucide="activity" style="width:18px; height:18px;"></i>
-            <span class="nav-text">Audit Logs</span>
-          </a>
-          <a href="{{ url_for('admin.settings') }}" class="nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}">
-            <i data-lucide="sliders" style="width:18px; height:18px;"></i>
-            <span class="nav-text">System Settings</span>
-          </a>
-          <a href="{{ url_for('ai.hub') }}" class="nav-link {% if request.endpoint == 'ai.hub' %}active{% endif %}">
-            <i data-lucide="sparkles" style="width:18px; height:18px;"></i>
-            <span class="nav-text">Generate AI Quiz</span>
-          </a>
-        {% endif %}
-
-        <div style="margin: 12px 16px; border-top: 1px solid var(--border-subtle);"></div>
-
-        <a href="{{ url_for('auth.profile') }}" class="nav-link {% if request.endpoint == 'auth.profile' %}active{% endif %}">
-          <i data-lucide="user" style="width:18px; height:18px;"></i>
-          <span class="nav-text">Account Settings</span>
-        </a>
-      </div>
-
-      <!-- Sidebar Footer User Card -->
-      <div style="padding: 14px 18px; border-top: 1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between;">
-        <div style="display:flex; align-items:center; gap: 10px; min-width: 0;">
-          <div style="width: 32px; height: 32px; border-radius: 50%; background-color: var(--border-accent); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; flex-shrink: 0;">
-            {{ current_user.username[:2].upper() }}
-          </div>
-          <div class="sidebar-header-text" style="min-width: 0;">
-            <div style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ current_user.full_name }}</div>
-            <div style="font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ current_user.email }}</div>
-          </div>
-        </div>
-        <a href="{{ url_for('auth.logout') }}" title="Logout" style="color: var(--text-muted); hover:color: #f87171; display:flex;">
-          <i data-lucide="log-out" style="width:18px; height:18px;"></i>
-        </a>
-      </div>
-    </aside>
-    {% endif %}
-
-    <!-- Main Content Area -->
     <main class="app-main">
-      
-      <!-- Top Navigation Header -->
-      <header class="app-header">
-        <div style="display:flex; align-items:center; gap: 14px;">
-          {% if current_user %}
-          <button id="sidebarToggleBtn" onclick="toggleSidebar()" class="btn btn-secondary btn-sm" style="padding: 6px 10px;" title="Toggle Sidebar">
-            <i data-lucide="panel-left-close" id="sidebarIcon" style="width:16px; height:16px;"></i>
-          </button>
-          {% else %}
-          <div style="display:flex; align-items:center; gap: 10px;">
-            <div style="width: 34px; height: 34px; border-radius: 10px; background-color: var(--accent-primary); display:flex; align-items:center; justify-content:center; font-weight:800; color:white; font-size:16px;">
-              QM
-            </div>
-            <span style="font-weight: 800; font-size: 18px; letter-spacing: -0.5px;">Quiz Master</span>
-          </div>
-          {% endif %}
-          <span style="font-size: 14px; font-weight: 600; color: var(--text-muted);">
-            {% block page_heading %}{% endblock %}
-          </span>
-        </div>
+      {% set page_heading_text %}{% block page_heading %}{% endblock %}{% endset %}
+      {% include "components/navbar.html" %}
 
-        <div style="display:flex; align-items:center; gap: 12px;">
-          <!-- Theme Dark/Light Toggle -->
-          <button onclick="toggleDarkMode()" class="btn btn-secondary btn-sm" style="padding: 6px 10px;" title="Switch Theme">
-            <i data-lucide="sun" id="themeSun" style="width:16px; height:16px; display:none;"></i>
-            <i data-lucide="moon" id="themeMoon" style="width:16px; height:16px;"></i>
-          </button>
-
-          {% if not current_user %}
-            <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-sm">Sign In</a>
-            <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Student Sign Up</a>
-            <a href="{{ url_for('auth.register_teacher') }}" class="btn btn-secondary btn-sm">Educator Registration</a>
-          {% endif %}
-        </div>
-      </header>
-
-      <!-- Main Body View -->
       <div class="content-container">
         {% block content %}{% endblock %}
       </div>
 
-      <!-- Footer -->
-      <footer style="padding: 20px 28px; border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
-        <div>Quiz Master &copy; 2026. Built with Python Flask, SQLite, and Google Gemini.</div>
-        <div style="display:flex; gap: 16px;">
-          <span>System Status: <b style="color:var(--success);">Operational</b></span>
-        </div>
+      <footer class="app-footer">
+        <span>QuizMaster Assessment Platform</span>
+        <span>System Status: <b style="color:var(--success);">Operational</b></span>
       </footer>
-
     </main>
   </div>
 
-  <script>
-    // Initialize Lucide Icons
-    lucide.createIcons();
+  {% include "components/mobile_nav.html" %}
 
-    // Dark / Light Mode Switching
-    function applySavedTheme() {
-      const savedTheme = localStorage.getItem('qm_theme') || 'dark';
+  <script src="{{ url_for('static', filename='js/navigation.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/motion.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/interactions.js') }}"></script>
+  <script>
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+    // Sync theme toggle icon state after navbar renders
+    (function () {
+      const isLight = document.documentElement.classList.contains('light');
       const sun = document.getElementById('themeSun');
       const moon = document.getElementById('themeMoon');
-      if (savedTheme === 'light') {
-        document.documentElement.classList.remove('dark');
-        document.documentElement.classList.add('light');
-        if (sun) sun.style.display = 'block';
-        if (moon) moon.style.display = 'none';
-      } else {
-        document.documentElement.classList.remove('light');
-        document.documentElement.classList.add('dark');
-        if (sun) sun.style.display = 'none';
-        if (moon) moon.style.display = 'block';
-      }
-    }
-
-    function toggleDarkMode() {
-      const isLight = document.documentElement.classList.contains('light');
-      if (isLight) {
-        localStorage.setItem('qm_theme', 'dark');
-      } else {
-        localStorage.setItem('qm_theme', 'light');
-      }
-      applySavedTheme();
-    }
-    applySavedTheme();
-
-    // Sidebar Collapse Toggle
-    function toggleSidebar() {
-      const sb = document.getElementById('mainSidebar');
-      if (sb) {
-        sb.classList.toggle('collapsed');
-        const isCollapsed = sb.classList.contains('collapsed');
-        localStorage.setItem('qm_sidebar_collapsed', isCollapsed ? 'true' : 'false');
-      }
-    }
-
-    if (localStorage.getItem('qm_sidebar_collapsed') === 'true') {
-      const sb = document.getElementById('mainSidebar');
-      if (sb) sb.classList.add('collapsed');
-    }
-
-    // Dynamic Toast Messenger
-    window.showToast = function(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const card = document.createElement('div');
-      card.className = `toast-card toast-${type}`;
-      card.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">✕</button>`;
-      container.appendChild(card);
-      setTimeout(() => card.remove(), 4000);
-    };
-
-    // Auto-dismiss initial toasts after 4.5 seconds
-    setTimeout(() => {
-      const toasts = document.querySelectorAll('.toast-card');
-      toasts.forEach(t => t.remove());
-    }, 4500);
+      if (sun) sun.style.display = isLight ? 'block' : 'none';
+      if (moon) moon.style.display = isLight ? 'none' : 'block';
+    })();
   </script>
 
   {% block extra_scripts %}{% endblock %}

@@ -1,151 +1,150 @@
 {% extends "base.html" %}
+{% from "components/empty_state.html" import empty_state %}
+{% from "components/modal.html" import modal_dialog %}
 
-{% block title %}Questions: {{ quiz.title }} — Quiz Master{% endblock %}
-{% block page_heading %}Question Authoring & Bank{% endblock %}
+{% block title %}Questions: {{ quiz.title }} — QuizMaster{% endblock %}
+{% block page_heading %}Question Authoring{% endblock %}
 
 {% block content %}
-<div style="max-width: 1100px; margin: 0 auto; display:flex; flex-direction:column; gap: 24px;">
+<div class="oui-stack">
 
   <!-- Header Banner -->
-  <div class="qm-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px;">
+  <section class="oui-card oui-card--hero oui-reveal oui-reveal--1" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 16px;">
     <div>
-      <div style="display:flex; align-items:center; gap: 8px;">
-        <span class="badge badge-primary">{{ quiz.subject }}</span>
-        <span class="badge {% if quiz.is_published %}badge-success{% else %}badge-warning{% endif %}">
+      <div style="display:flex; align-items:center; gap: 8px; margin-bottom: 8px;">
+        <span class="oui-pill oui-pill--accent">{{ quiz.subject }}</span>
+        <span class="oui-pill {{ 'oui-pill--success' if quiz.is_published else 'oui-pill--warning' }}">
           {{ 'Published' if quiz.is_published else 'Draft Mode' }}
         </span>
       </div>
-      <h2 style="font-size: 20px; font-weight: 800; margin-top: 4px;">{{ quiz.title }}</h2>
-      <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+      <h1 class="oui-page-title">{{ quiz.title }}</h1>
+      <p class="oui-subtitle" style="margin-top: 4px;">
         <b>{{ quiz.questions|length }}</b> items • Total Marks: <b>{{ quiz.total_marks }} pts</b> • Duration: <b>{{ quiz.duration_minutes }}m</b>
-      </div>
+      </p>
     </div>
 
-    <div style="display:flex; gap: 10px; flex-wrap:wrap;">
-      <a href="{{ url_for('teacher.ai_generate_quiz', quiz_id=quiz.id) }}" class="btn btn-success" style="background-color: var(--success); color: #ffffff; border-color: var(--success);" title="Generate questions with Gemini from Topic or PDF">
+    <div style="display:flex; gap: 8px; flex-wrap:wrap;">
+      <a href="{{ url_for('teacher.ai_generate_quiz', quiz_id=quiz.id) }}" class="oui-btn oui-btn--tonal" title="Generate questions with Gemini AI">
         <i data-lucide="sparkles" style="width: 16px; height: 16px;"></i>
-        <span>AI Generate Questions</span>
+        <span>AI Generate</span>
       </a>
 
-      <button type="button" onclick="document.getElementById('importBankModal').style.display='flex';" class="btn btn-secondary">
+      <button type="button" onclick="OneUIModal.open('importBankModal')" class="oui-btn oui-btn--secondary">
         <i data-lucide="database" style="width: 16px; height: 16px;"></i>
         <span>Import from Bank</span>
       </button>
 
-      <button onclick="document.getElementById('addQuestionDrawer').scrollIntoView({behavior: 'smooth'})" class="btn btn-primary">
+      <button type="button" onclick="document.getElementById('addQuestionDrawer').scrollIntoView({behavior: 'smooth'})" class="oui-btn oui-btn--primary">
         <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
-        <span>Add Question Manually</span>
+        <span>Add Question</span>
       </button>
 
       {% if not quiz.is_published %}
       <form method="POST" action="{{ url_for('teacher.toggle_publish', quiz_id=quiz.id) }}" style="display:inline;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="btn btn-success" {% if quiz.questions|length == 0 %}disabled title="Add at least 1 question to publish"{% endif %}>
+        <button type="submit" class="oui-btn oui-btn--success" {% if quiz.questions|length == 0 %}disabled title="Add at least 1 question to publish"{% endif %}>
           <i data-lucide="globe" style="width: 16px; height: 16px;"></i>
-          <span>Publish Quiz</span>
+          <span>Publish</span>
         </button>
       </form>
       {% endif %}
     </div>
-  </div>
+  </section>
 
-  <!-- Existing Questions List -->
-  <div class="qm-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+  <!-- Existing Questions Inventory -->
+  <section class="oui-card oui-reveal oui-reveal--2">
+    <div class="oui-card-header">
       <div>
-        <h3 style="font-size: 18px; font-weight: 700;">Question Inventory ({{ quiz.questions|length }})</h3>
-        <p style="font-size: 13px; color: var(--text-muted);">Configured examination items and answer keys</p>
+        <h2 class="oui-card-title">Question Inventory ({{ quiz.questions|length }})</h2>
+        <p class="oui-caption" style="margin-top: 2px;">Configured examination items and answer keys</p>
       </div>
     </div>
 
     {% if quiz.questions %}
-    <div style="display:flex; flex-direction:column; gap: 16px;">
+    <div style="display:flex; flex-direction:column; gap: 14px;">
       {% for q in quiz.questions %}
-      <div style="background-color: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 18px;">
-        
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 12px; margin-bottom: 12px;">
-          <div style="display:flex; align-items:flex-start; gap: 10px;">
-            <div style="width: 28px; height: 28px; border-radius: 8px; background-color: var(--accent-primary); color:white; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink: 0;">
+      <div class="oui-card oui-card--compact oui-card--tonal">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap: 12px; flex-wrap:wrap; margin-bottom: 12px;">
+          <div style="display:flex; align-items:flex-start; gap: 12px; flex: 1; min-width: 240px;">
+            <span class="oui-icon-box oui-icon-box--sm oui-icon-box--circle oui-icon-box--accent" style="font-weight: 700; font-size: 0.875rem;">
               {{ loop.index }}
-            </div>
+            </span>
             <div>
-              <h4 style="font-size: 15px; font-weight: 700; color: var(--text-main); line-height: 1.4;">{{ q.prompt }}</h4>
+              <h3 style="font-size: 0.9375rem; font-weight: 700; color: var(--text-primary); line-height: 1.45;">{{ q.prompt }}</h3>
               {% if q.description %}
-              <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">{{ q.description }}</p>
+              <p class="oui-caption" style="margin-top: 4px;">{{ q.description }}</p>
               {% endif %}
             </div>
           </div>
 
-          <div style="display:flex; align-items:center; gap: 8px; flex-shrink: 0;">
-            <span class="badge badge-primary">+{{ q.marks }} mark</span>
-            <span class="badge {% if q.difficulty == 'easy' %}badge-success{% elif q.difficulty == 'hard' %}badge-danger{% else %}badge-warning{% endif %}">
+          <div style="display:flex; align-items:center; gap: 6px; flex-shrink: 0;">
+            <span class="oui-pill oui-pill--accent">+{{ q.marks }} pts</span>
+            <span class="oui-pill {% if q.difficulty == 'easy' %}oui-pill--success{% elif q.difficulty == 'hard' %}oui-pill--error{% else %}oui-pill--warning{% endif %}">
               {{ q.difficulty|capitalize }}
             </span>
 
-            <!-- Duplicate Button -->
             <form method="POST" action="{{ url_for('teacher.duplicate_question', question_id=q.id) }}" style="display:inline;">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-secondary btn-sm" title="Duplicate Question">
-                <i data-lucide="copy" style="width: 13px; height: 13px;"></i>
+              <button type="submit" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" title="Duplicate Question" aria-label="Duplicate Question">
+                <i data-lucide="copy" style="width: 14px; height: 14px;"></i>
               </button>
             </form>
 
-            <!-- Delete Button -->
-            <form method="POST" action="{{ url_for('teacher.delete_question', question_id=q.id) }}" onsubmit="return confirm('Delete this question?');" style="display:inline;">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-danger btn-sm" title="Delete Question">
-                <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
-              </button>
-            </form>
+            <button type="button"
+                    class="oui-btn oui-btn--danger oui-btn--icon oui-btn--sm"
+                    title="Delete Question"
+                    aria-label="Delete Question"
+                    onclick="openDeleteQuestionModal('{{ url_for('teacher.delete_question', question_id=q.id) }}')">
+              <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+            </button>
           </div>
         </div>
 
-        <!-- Options list -->
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-bottom: 12px;">
+        <!-- Options Grid -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin-bottom: 10px;">
           {% for opt in q.options %}
-          <div style="padding: 10px 14px; border-radius: 8px; font-size: 13px; display:flex; align-items:center; gap: 8px;
+          <div style="padding: 10px 14px; border-radius: var(--radius-xs); font-size: 0.8125rem; display:flex; align-items:center; gap: 8px;
             {% if opt.is_correct %}
-              background-color: rgba(16, 185, 129, 0.12); border: 1px solid var(--success); color: var(--text-main); font-weight: 600;
+              background-color: var(--success-container); color: var(--text-primary); font-weight: 600;
             {% else %}
-              background-color: var(--bg-main); border: 1px solid var(--border-subtle); color: var(--text-muted);
+              background-color: var(--surface-primary); color: var(--text-secondary);
             {% endif %}">
-            
-            <i data-lucide="{% if opt.is_correct %}check-circle-2{% else %}circle{% endif %}" style="width: 14px; height: 14px; color: {% if opt.is_correct %}var(--success){% else %}var(--text-muted){% endif %};"></i>
+            <i data-lucide="{% if opt.is_correct %}check-circle-2{% else %}circle{% endif %}" style="width: 15px; height: 15px; flex-shrink:0; color: {% if opt.is_correct %}var(--success){% else %}var(--text-tertiary){% endif %};"></i>
             <span>{{ opt.option_text }}</span>
             {% if opt.is_correct %}
-              <span class="badge badge-success" style="font-size: 10px; margin-left:auto;">Correct Answer</span>
+              <span class="oui-pill oui-pill--success" style="font-size: 0.6875rem; margin-left:auto; padding: 2px 8px;">Correct</span>
             {% endif %}
           </div>
           {% endfor %}
         </div>
 
-        <!-- Explanation snippet -->
         {% if q.explanation %}
-        <div style="font-size: 12px; color: var(--text-muted); background-color: var(--bg-main); padding: 8px 12px; border-radius: 6px; border-left: 2px solid var(--accent-primary);">
-          <span style="font-weight: 600; color: #60a5fa;">Explanation:</span> {{ q.explanation }}
+        <div style="font-size: 0.8125rem; color: var(--text-secondary); background-color: var(--surface-primary); padding: 10px 14px; border-radius: var(--radius-xs); box-shadow: inset 3px 0 0 var(--accent-primary);">
+          <b style="color: var(--accent-primary);">Explanation:</b> {{ q.explanation }}
         </div>
         {% endif %}
-
       </div>
       {% endfor %}
     </div>
     {% else %}
-    <div style="text-align: center; padding: 48px 20px; color: var(--text-muted);">
-      <i data-lucide="help-circle" style="width: 44px; height: 44px; opacity: 0.4; margin-bottom: 12px;"></i>
-      <h4 style="font-size: 16px; font-weight: 600;">No Questions Added Yet</h4>
-      <p style="font-size: 13px; margin-top: 4px;">Use the form below or generate questions instantly with Google Gemini AI.</p>
-    </div>
+      {{ empty_state(
+        icon='help-circle',
+        title='No questions added yet',
+        description='Use the form below to add questions manually, import from a bank, or generate with AI.'
+      ) }}
     {% endif %}
-  </div>
+  </section>
 
-  <!-- Add Question Form Anchor -->
-  <div class="qm-card" id="addQuestionDrawer">
-    <div style="margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border-subtle);">
-      <h3 style="font-size: 18px; font-weight: 700; display:flex; align-items:center; gap: 8px;">
-        <i data-lucide="plus-circle" style="width: 18px; height: 18px; color: var(--accent-primary);"></i>
-        <span>Add Question to Quiz</span>
-      </h3>
-      <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Support for Single Choice, Multiple Choice, and True/False questions</p>
+  <!-- Add Question Form -->
+  <section class="oui-card oui-reveal oui-reveal--3" id="addQuestionDrawer">
+    <div class="oui-card-header">
+      <div>
+        <h2 class="oui-card-title" style="display:flex; align-items:center; gap: 8px;">
+          <i data-lucide="plus-circle" style="width: 18px; height: 18px; color: var(--accent-primary);"></i>
+          <span>Add Question to Quiz</span>
+        </h2>
+        <p class="oui-caption" style="margin-top: 2px;">Supports Single Choice, Multiple Choice, and True/False</p>
+      </div>
     </div>
 
     <form method="POST" action="{{ url_for('teacher.add_question', quiz_id=quiz.id) }}">
@@ -153,27 +152,27 @@
 
       <div class="form-group">
         <label class="form-label" for="prompt">Question Prompt *</label>
-        <textarea name="prompt" id="prompt" rows="2" class="form-control" placeholder="What is the primary function of..." required></textarea>
+        <textarea name="prompt" id="prompt" rows="2" class="oui-input" placeholder="What is the primary function of..." required></textarea>
       </div>
 
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 16px;">
-        <div class="form-group">
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 16px;">
+        <div class="form-group" style="margin-bottom: 0;">
           <label class="form-label" for="question_type">Question Type</label>
-          <select name="question_type" id="question_type" class="form-control" onchange="handleQuestionTypeSwitch(this.value)">
+          <select name="question_type" id="question_type" class="oui-input" onchange="handleQuestionTypeSwitch(this.value)">
             <option value="single">Single Correct Answer (MCQ)</option>
-            <option value="multiple">Multiple Correct Answers (Select All)</option>
+            <option value="multiple">Multiple Correct Answers</option>
             <option value="true_false">True / False</option>
           </select>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="marks">Question Marks *</label>
-          <input type="number" name="marks" id="marks" class="form-control" value="1.0" step="0.5" min="0.5" required>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" for="marks">Marks *</label>
+          <input type="number" name="marks" id="marks" class="oui-input" value="1.0" step="0.5" min="0.5" required>
         </div>
 
-        <div class="form-group">
+        <div class="form-group" style="margin-bottom: 0;">
           <label class="form-label" for="q_difficulty">Difficulty</label>
-          <select name="difficulty" id="q_difficulty" class="form-control">
+          <select name="difficulty" id="q_difficulty" class="oui-input">
             <option value="easy">Easy</option>
             <option value="medium" selected>Medium</option>
             <option value="hard">Hard</option>
@@ -182,118 +181,131 @@
       </div>
 
       <!-- Multiple Choice Options Area -->
-      <div id="mcqOptionsArea" style="background-color: var(--bg-surface-elevated); padding: 18px; border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border-subtle);">
+      <div id="mcqOptionsArea" class="oui-card oui-card--compact oui-card--tonal" style="margin-bottom: 16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
-          <h4 style="font-size: 13px; font-weight: 700; text-transform:uppercase; color: var(--text-muted);">
-            Answer Options (Check radio/box next to correct answer)
-          </h4>
-          <button type="button" onclick="addNewOptionRow()" class="btn btn-secondary btn-sm" style="font-size: 11px;">
-            <i data-lucide="plus" style="width: 12px; height: 12px;"></i>
+          <span class="oui-caption" style="font-weight: 700;">Answer Options (Select correct choice)</span>
+          <button type="button" onclick="addNewOptionRow()" class="oui-btn oui-btn--secondary oui-btn--sm">
+            <i data-lucide="plus" style="width: 13px; height: 13px;"></i>
             <span>Add Choice</span>
           </button>
         </div>
 
         <div id="optionsList" style="display:flex; flex-direction:column; gap: 10px;">
-          
           <div class="option-row" style="display:flex; align-items:center; gap: 10px;">
-            <input type="radio" name="is_correct[]" value="0" checked style="accent-color: var(--accent-primary);">
-            <input type="text" name="option_text[]" class="form-control" placeholder="Option A (Correct)" required>
+            <input type="radio" name="is_correct[]" value="0" checked style="width:18px; height:18px; accent-color: var(--accent-primary);">
+            <input type="text" name="option_text[]" class="oui-input" placeholder="Option A (Correct)" required>
           </div>
-
           <div class="option-row" style="display:flex; align-items:center; gap: 10px;">
-            <input type="radio" name="is_correct[]" value="1" style="accent-color: var(--accent-primary);">
-            <input type="text" name="option_text[]" class="form-control" placeholder="Option B" required>
+            <input type="radio" name="is_correct[]" value="1" style="width:18px; height:18px; accent-color: var(--accent-primary);">
+            <input type="text" name="option_text[]" class="oui-input" placeholder="Option B" required>
           </div>
-
           <div class="option-row" style="display:flex; align-items:center; gap: 10px;">
-            <input type="radio" name="is_correct[]" value="2" style="accent-color: var(--accent-primary);">
-            <input type="text" name="option_text[]" class="form-control" placeholder="Option C">
+            <input type="radio" name="is_correct[]" value="2" style="width:18px; height:18px; accent-color: var(--accent-primary);">
+            <input type="text" name="option_text[]" class="oui-input" placeholder="Option C">
           </div>
-
           <div class="option-row" style="display:flex; align-items:center; gap: 10px;">
-            <input type="radio" name="is_correct[]" value="3" style="accent-color: var(--accent-primary);">
-            <input type="text" name="option_text[]" class="form-control" placeholder="Option D">
+            <input type="radio" name="is_correct[]" value="3" style="width:18px; height:18px; accent-color: var(--accent-primary);">
+            <input type="text" name="option_text[]" class="oui-input" placeholder="Option D">
           </div>
-
         </div>
       </div>
 
-      <!-- True/False Area (hidden by default) -->
-      <div id="tfOptionsArea" style="display:none; background-color: var(--bg-surface-elevated); padding: 18px; border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border-subtle);">
-        <h4 style="font-size: 13px; font-weight: 700; margin-bottom: 12px;">Correct Statement Evaluation:</h4>
+      <!-- True/False Area -->
+      <div id="tfOptionsArea" class="oui-card oui-card--compact oui-card--tonal" style="display:none; margin-bottom: 16px;">
+        <div class="oui-caption" style="font-weight: 700; margin-bottom: 10px;">Correct Statement Evaluation</div>
         <div style="display:flex; gap: 20px;">
-          <label style="display:flex; align-items:center; gap: 8px; cursor:pointer;">
-            <input type="radio" name="tf_answer" value="true" checked style="accent-color: var(--accent-primary);">
+          <label style="display:flex; align-items:center; gap: 8px; cursor:pointer; font-weight: 600;">
+            <input type="radio" name="tf_answer" value="true" checked style="width:18px; height:18px; accent-color: var(--accent-primary);">
             <span>True</span>
           </label>
-          <label style="display:flex; align-items:center; gap: 8px; cursor:pointer;">
-            <input type="radio" name="tf_answer" value="false" style="accent-color: var(--accent-primary);">
+          <label style="display:flex; align-items:center; gap: 8px; cursor:pointer; font-weight: 600;">
+            <input type="radio" name="tf_answer" value="false" style="width:18px; height:18px; accent-color: var(--accent-primary);">
             <span>False</span>
           </label>
         </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="explanation">Pedagogical Explanation & Concept Solution</label>
-        <textarea name="explanation" id="explanation" rows="2" class="form-control" placeholder="Explain why the answer is correct and address common misconceptions..."></textarea>
+        <label class="form-label" for="explanation">Explanation &amp; Concept Solution</label>
+        <textarea name="explanation" id="explanation" rows="2" class="oui-input" placeholder="Explain why the answer is correct..."></textarea>
       </div>
 
-      <div style="display:flex; justify-content:flex-end; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
-        <button type="submit" class="btn btn-primary" style="padding: 10px 24px;">
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="submit" class="oui-btn oui-btn--primary">
           <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
           <span>Save Question to Quiz</span>
         </button>
       </div>
-
     </form>
-  </div>
+  </section>
 
 </div>
 
 <!-- Import from Question Bank Modal -->
-<div id="importBankModal" class="modal-backdrop" style="display:none;">
-  <div class="qm-card" style="max-width: 680px; width: 100%; max-height: 85vh; overflow-y: auto;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
-      <h3 style="font-size: 17px; font-weight: 700;">Reuse Questions from Question Bank</h3>
-      <button onclick="document.getElementById('importBankModal').style.display='none';" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">✕</button>
+<div class="oui-modal-backdrop" id="importBankModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="importBankModalTitle">
+  <div class="oui-modal" style="max-width: 640px; max-height: 85vh; overflow-y: auto;">
+    <div class="oui-modal__header">
+      <h3 class="oui-section-title" id="importBankModalTitle">Import from Question Bank</h3>
+      <button type="button" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" onclick="OneUIModal.close('importBankModal')" aria-label="Close">
+        <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+      </button>
     </div>
-
     {% if question_banks %}
     <form method="POST" action="{{ url_for('teacher.import_bank_questions_to_quiz', quiz_id=quiz.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div style="display:flex; flex-direction:column; gap: 14px; margin-bottom: 18px;">
+      <div style="display:flex; flex-direction:column; gap: 12px; margin-bottom: 18px;">
         {% for b in question_banks %}
-        <div style="background-color: var(--bg-surface-elevated); padding: 14px; border-radius: 10px; border: 1px solid var(--border-subtle);">
-          <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">{{ b.name }} <span class="badge badge-primary">{{ b.subject }}</span></div>
+        <div class="oui-card oui-card--compact oui-card--tonal">
+          <div style="font-size: 0.875rem; font-weight: 700; margin-bottom: 8px; display:flex; align-items:center; gap: 8px;">
+            <span>{{ b.name }}</span>
+            <span class="oui-pill oui-pill--accent">{{ b.subject }}</span>
+          </div>
           {% if b.questions %}
           <div style="display:flex; flex-direction:column; gap: 6px; max-height: 180px; overflow-y: auto;">
             {% for bq in b.questions %}
-            <label style="display:flex; align-items:flex-start; gap: 8px; font-size: 13px; cursor:pointer; padding: 6px; border-radius: 6px; background-color: var(--bg-main);">
-              <input type="checkbox" name="question_ids[]" value="{{ bq.id }}" style="margin-top: 3px; accent-color: var(--success);">
-              <span>{{ bq.prompt }} {% if bq.chapter %}<span style="color:var(--text-muted); font-size:11px;">({{ bq.chapter }})</span>{% endif %}</span>
+            <label style="display:flex; align-items:flex-start; gap: 8px; font-size: 0.8125rem; cursor:pointer; padding: 8px 10px; border-radius: var(--radius-xs); background-color: var(--surface-primary);">
+              <input type="checkbox" name="question_ids[]" value="{{ bq.id }}" style="margin-top: 2px; accent-color: var(--accent-primary);">
+              <span>{{ bq.prompt }} {% if bq.chapter %}<span class="oui-caption">({{ bq.chapter }})</span>{% endif %}</span>
             </label>
             {% endfor %}
           </div>
           {% else %}
-          <div style="font-size: 12px; color: var(--text-muted);">No questions in this bank yet.</div>
+          <div class="oui-caption">No questions in this bank yet.</div>
           {% endif %}
         </div>
         {% endfor %}
       </div>
-      <div style="display:flex; justify-content:flex-end; gap: 10px;">
-        <button type="button" onclick="document.getElementById('importBankModal').style.display='none';" class="btn btn-secondary">Cancel</button>
-        <button type="submit" class="btn btn-primary">Add Selected Questions</button>
+      <div class="oui-modal__actions">
+        <button type="button" onclick="OneUIModal.close('importBankModal')" class="oui-btn oui-btn--secondary">Cancel</button>
+        <button type="submit" class="oui-btn oui-btn--primary">Add Selected Questions</button>
       </div>
     </form>
     {% else %}
-    <p style="font-size: 13px; color: var(--text-muted);">You have no Question Banks yet. Create one in the Question Bank section first.</p>
+      <p class="oui-subtitle">You have no Question Banks yet. Create one in the Question Bank section first.</p>
     {% endif %}
   </div>
 </div>
+
+<!-- Delete Question Confirmation Modal -->
+{% call modal_dialog('deleteQuestionModal', 'Delete Question') %}
+  <p style="margin-bottom: 20px;">Are you sure you want to remove this question from the quiz?</p>
+  <form method="POST" id="deleteQuestionForm" action="">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="oui-modal__actions">
+      <button type="button" class="oui-btn oui-btn--secondary" onclick="OneUIModal.close('deleteQuestionModal')">Cancel</button>
+      <button type="submit" class="oui-btn oui-btn--danger">Delete Question</button>
+    </div>
+  </form>
+{% endcall %}
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
+  function openDeleteQuestionModal(actionUrl) {
+    document.getElementById('deleteQuestionForm').action = actionUrl;
+    OneUIModal.open('deleteQuestionModal');
+  }
+
   function handleQuestionTypeSwitch(type) {
     const mcqArea = document.getElementById('mcqOptionsArea');
     const tfArea = document.getElementById('tfOptionsArea');
@@ -325,9 +337,9 @@
     row.style.gap = '10px';
 
     row.innerHTML = `
-      <input type="${isMultiple ? 'checkbox' : 'radio'}" name="is_correct[]" value="${count}" style="accent-color: var(--accent-primary);">
-      <input type="text" name="option_text[]" class="form-control" placeholder="Option ${String.fromCharCode(65 + count)}">
-      <button type="button" onclick="this.parentElement.remove()" class="btn btn-secondary btn-sm" style="padding: 6px 10px;">✕</button>
+      <input type="${isMultiple ? 'checkbox' : 'radio'}" name="is_correct[]" value="${count}" style="width:18px; height:18px; accent-color: var(--accent-primary);">
+      <input type="text" name="option_text[]" class="oui-input" placeholder="Option ${String.fromCharCode(65 + count)}">
+      <button type="button" onclick="this.parentElement.remove()" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" aria-label="Remove option">✕</button>
     `;
     list.appendChild(row);
   }

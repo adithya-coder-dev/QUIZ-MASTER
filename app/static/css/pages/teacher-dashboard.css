@@ -1,0 +1,62 @@
+/* ==========================================================================
+   QuizMaster — Teacher Dashboard (One UI 9.0 Pilot)
+   ========================================================================== */
+
+.oui-greeting-banner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-2) 0 var(--space-1);
+}
+
+.oui-greeting-date {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--accent-primary);
+  letter-spacing: 0.01em;
+  margin-bottom: var(--space-1);
+}
+
+.oui-greeting-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.oui-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: var(--space-3);
+}
+
+.oui-telemetry-tile {
+  background-color: var(--surface-elevated);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oui-telemetry-tile__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.oui-telemetry-tile__val {
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+  .oui-greeting-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

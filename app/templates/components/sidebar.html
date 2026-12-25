@@ -1,0 +1,109 @@
+{% if current_user %}
+<div class="oui-sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileDrawer(false)"></div>
+
+<aside class="app-sidebar" id="mainSidebar" aria-label="Primary Navigation">
+  <!-- Brand Header -->
+  <div class="oui-sidebar-brand">
+    <div class="oui-brand-mark">QM</div>
+    <div class="sidebar-header-text">
+      <div class="oui-brand-title">QuizMaster</div>
+      <div class="oui-brand-role">{{ current_user.role.name }} Portal</div>
+    </div>
+  </div>
+
+  <!-- Navigation Links by Role -->
+  <nav class="sidebar-nav">
+    {% if current_user.role.name == 'student' %}
+      <div class="oui-nav-section">Learning</div>
+      <a href="{{ url_for('student.dashboard') }}" class="nav-link {% if request.endpoint == 'student.dashboard' %}active{% endif %}">
+        <i data-lucide="layout-dashboard" style="width:18px; height:18px;"></i>
+        <span class="nav-text">Dashboard</span>
+      </a>
+      <a href="{{ url_for('student.browse_quizzes') }}" class="nav-link {% if request.endpoint in ['student.browse_quizzes', 'student.quiz_details', 'student.take_quiz'] %}active{% endif %}">
+        <i data-lucide="book-open" style="width:18px; height:18px;"></i>
+        <span class="nav-text">Explore Quizzes</span>
+      </a>
+      <a href="{{ url_for('student.history') }}" class="nav-link {% if request.endpoint in ['student.history', 'student.view_result'] %}active{% endif %}">
+        <i data-lucide="award" style="width:18px; height:18px;"></i>
+        <span class="nav-text">My Results &amp; History</span>
+      </a>
+    {% endif %}
+
+    {% if current_user.role.name == 'teacher' %}
+      <div class="oui-nav-section">Workspace</div>
+      <a href="{{ url_for('teacher.dashboard') }}" class="nav-link {% if request.endpoint == 'teacher.dashboard' %}active{% endif %}">
+        <i data-lucide="layout-dashboard" style="width:18px; height:18px;"></i>
+        <span class="nav-text">Instructor Hub</span>
+      </a>
+      <a href="{{ url_for('teacher.list_quizzes') }}" class="nav-link {% if request.endpoint in ['teacher.list_quizzes', 'teacher.create_quiz', 'teacher.edit_quiz', 'teacher.manage_questions', 'teacher.quiz_results'] %}active{% endif %}">
+        <i data-lucide="file-question" style="width:18px; height:18px;"></i>
+        <span class="nav-text">Quiz Management</span>
+      </a>
+      <a href="{{ url_for('teacher.question_banks') }}" class="nav-link {% if request.endpoint in ['teacher.question_banks', 'teacher.question_bank_detail'] %}active{% endif %}">
+        <i data-lucide="database" style="width:18px; height:18px;"></i>
+        <span class="nav-text">Question Bank</span>
+      </a>
+      <a href="{{ url_for('teacher.ai_generate_quiz') }}" class="nav-link nav-link--ai {% if request.endpoint in ['teacher.ai_generate_quiz', 'ai.hub'] %}active{% endif %}">
+        <i data-lucide="sparkles" style="width:18px; height:18px;"></i>
+        <span class="nav-text">Generate AI Quiz</span>
+        <span class="sidebar-badge oui-pill oui-pill--success" style="margin-left:auto; padding:2px 8px;">AI</span>
+      </a>
+    {% endif %}
+
+    {% if current_user.role.name == 'admin' %}
+      <div class="oui-nav-section">Administration</div>
+      <a href="{{ url_for('admin.dashboard') }}" class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+        <i data-lucide="shield-check" style="width:18px; height:18px;"></i>
+        <span class="nav-text">Administration</span>
+      </a>
+      <a href="{{ url_for('admin.users_list') }}" class="nav-link {% if request.endpoint == 'admin.users_list' %}active{% endif %}">
+        <i data-lucide="users" style="width:18px; height:18px;"></i>
+        <span class="nav-text">User Accounts</span>
+      </a>
+      <a href="{{ url_for('admin.quizzes_list') }}" class="nav-link {% if request.endpoint == 'admin.quizzes_list' %}active{% endif %}">
+        <i data-lucide="layers" style="width:18px; height:18px;"></i>
+        <span class="nav-text">Platform Quizzes</span>
+      </a>
+      <a href="{{ url_for('admin.audit_logs') }}" class="nav-link {% if request.endpoint == 'admin.audit_logs' %}active{% endif %}">
+        <i data-lucide="activity" style="width:18px; height:18px;"></i>
+        <span class="nav-text">Audit Logs</span>
+      </a>
+      <a href="{{ url_for('admin.settings') }}" class="nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}">
+        <i data-lucide="sliders" style="width:18px; height:18px;"></i>
+        <span class="nav-text">System Settings</span>
+      </a>
+      <a href="{{ url_for('ai.hub') }}" class="nav-link nav-link--ai {% if request.endpoint == 'ai.hub' %}active{% endif %}">
+        <i data-lucide="sparkles" style="width:18px; height:18px;"></i>
+        <span class="nav-text">Generate AI Quiz</span>
+      </a>
+    {% endif %}
+
+    <div class="oui-nav-divider"></div>
+    <div class="oui-nav-section">Account</div>
+    <a href="{{ url_for('auth.profile') }}" class="nav-link {% if request.endpoint == 'auth.profile' %}active{% endif %}">
+      <i data-lucide="user" style="width:18px; height:18px;"></i>
+      <span class="nav-text">Account Settings</span>
+    </a>
+    <a href="{{ url_for('auth.logout') }}" class="nav-link nav-link--logout oui-mobile-only" aria-label="Sign Out">
+      <i data-lucide="log-out" style="width:18px; height:18px;"></i>
+      <span class="nav-text">Sign Out</span>
+    </a>
+  </nav>
+
+  <!-- Sidebar Footer User Card -->
+  <div class="oui-sidebar-footer">
+    <div style="display:flex; align-items:center; gap: 10px; min-width: 0;">
+      <div class="oui-avatar">
+        {{ current_user.username[:2].upper() }}
+      </div>
+      <div class="sidebar-header-text" style="min-width: 0;">
+        <div style="font-size: 0.8125rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ current_user.full_name }}</div>
+        <div style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ current_user.email }}</div>
+      </div>
+    </div>
+    <a href="{{ url_for('auth.logout') }}" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm oui-desktop-only" title="Sign Out" aria-label="Sign Out">
+      <i data-lucide="log-out" style="width:16px; height:16px;"></i>
+    </a>
+  </div>
+</aside>
+{% endif %}

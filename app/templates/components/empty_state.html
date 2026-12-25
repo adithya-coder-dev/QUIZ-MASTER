@@ -1,0 +1,14 @@
+{% macro empty_state(icon, title, description, cta_text=None, cta_url=None) %}
+<div class="oui-empty-state">
+  <div class="oui-icon-box oui-icon-box--lg oui-icon-box--accent oui-icon-box--circle">
+    <i data-lucide="{{ icon }}" style="width: 24px; height: 24px;"></i>
+  </div>
+  <div class="oui-empty-state__title">{{ title }}</div>
+  <p class="oui-empty-state__desc">{{ description }}</p>
+  {% if cta_text and cta_url %}
+    <a href="{{ cta_url }}" class="oui-btn oui-btn--primary oui-btn--sm" style="margin-top: 4px;">
+      {{ cta_text }}
+    </a>
+  {% endif %}
+</div>
+{% endmacro %}

@@ -1,45 +1,45 @@
 {% extends "base.html" %}
 
-{% block title %}Generate AI Quiz — Quiz Master{% endblock %}
+{% block title %}Generate AI Quiz — QuizMaster{% endblock %}
 {% block page_heading %}Generate AI Quiz{% endblock %}
 
 {% block content %}
-<div style="max-width: 1120px; margin: 0 auto; display:flex; flex-direction:column; gap: 16px;">
+<div class="oui-stack" style="gap: var(--space-5);">
 
   <!-- Alert Area for Errors / Status -->
-  <div id="aiAlertBanner" style="display:{% if not is_configured %}block{% else %}none{% endif %}; padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; {% if not is_configured %}background-color: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24;{% endif %}">
+  <div id="aiAlertBanner" class="oui-card oui-card--compact" style="display:{% if not is_configured %}block{% else %}none{% endif %}; font-size: 0.875rem; font-weight: 500; {% if not is_configured %}background-color: var(--warning-container); color: var(--warning);{% endif %}">
     {% if not is_configured %}Gemini API key is not configured. Set <code>GEMINI_API_KEY</code> in your <code>.env</code> file to enable AI generation.{% endif %}
   </div>
 
   <!-- Configuration & Generation Card -->
-  <div class="qm-card" style="padding: 20px 24px;">
+  <div class="oui-card oui-card--hero oui-reveal oui-reveal--1">
     <!-- Mode Tabs: Topic vs PDF -->
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 12px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle);">
-      <div style="display:flex; gap: 8px;">
-        <button type="button" onclick="switchGenMode('topic')" id="tabModeTopic" class="btn btn-sm" style="background-color: var(--success); color: #fff; border-color: var(--success);">
-          <i data-lucide="brain-circuit" style="width: 14px; height: 14px;"></i>
-          <span>Topic / Learning Objective</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 12px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--divider);">
+      <div style="display:flex; gap: 8px; flex-wrap:wrap;">
+        <button type="button" onclick="switchGenMode('topic')" id="tabModeTopic" class="oui-btn oui-btn--primary oui-btn--sm">
+          <i data-lucide="brain-circuit" style="width: 15px; height: 15px;"></i>
+          <span>Topic / Objective</span>
         </button>
-        <button type="button" onclick="switchGenMode('pdf')" id="tabModePdf" class="btn btn-secondary btn-sm">
-          <i data-lucide="file-up" style="width: 14px; height: 14px;"></i>
-          <span>From PDF Material</span>
+        <button type="button" onclick="switchGenMode('pdf')" id="tabModePdf" class="oui-btn oui-btn--secondary oui-btn--sm">
+          <i data-lucide="file-up" style="width: 15px; height: 15px;"></i>
+          <span>From PDF Notes</span>
         </button>
       </div>
 
       <!-- Target Mode: New Quiz vs Existing Quiz -->
       <div style="display:flex; align-items:center; gap: 10px; flex-wrap:wrap;">
-        <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Destination:</span>
-        <select id="quizSaveMode" class="form-control" style="width: auto; padding: 6px 12px; font-size: 13px;" onchange="toggleQuizSaveMode()">
+        <span class="oui-caption" style="font-weight: 600;">Destination:</span>
+        <select id="quizSaveMode" class="oui-input" style="width: auto; padding: 8px 14px; font-size: 0.875rem;" onchange="toggleQuizSaveMode()">
           <option value="new_quiz" {% if not selected_quiz_id %}selected{% endif %}>Create New Quiz</option>
           <option value="existing_quiz" {% if selected_quiz_id %}selected{% endif %}>Add to Existing Quiz</option>
         </select>
       </div>
     </div>
 
-    <!-- Existing Quiz Selector (shown when mode == existing_quiz) -->
-    <div id="existingQuizSection" style="display: {% if selected_quiz_id %}block{% else %}none{% endif %}; margin-bottom: 20px; padding: 16px; background-color: var(--bg-surface-elevated); border-radius: 12px; border: 1px solid var(--border-subtle);">
+    <!-- Existing Quiz Selector -->
+    <div id="existingQuizSection" class="oui-card oui-card--compact oui-card--tonal" style="display: {% if selected_quiz_id %}block{% else %}none{% endif %}; margin-bottom: 20px;">
       <label class="form-label" for="targetQuizId">Select Existing Quiz *</label>
-      <select id="targetQuizId" class="form-control" onchange="syncSubjectChapterFromQuiz()">
+      <select id="targetQuizId" class="oui-input" onchange="syncSubjectChapterFromQuiz()">
         <option value="">-- Choose a Quiz --</option>
         {% for q in quizzes %}
           <option value="{{ q.id }}" data-subject="{{ q.subject }}" data-chapter="{{ q.chapter or '' }}" {% if selected_quiz_id == q.id %}selected{% endif %}>
@@ -49,27 +49,27 @@
       </select>
     </div>
 
-    <!-- New Quiz Metadata (shown when mode == new_quiz) -->
+    <!-- New Quiz Metadata -->
     <div id="newQuizSection" style="display: {% if selected_quiz_id %}none{% else %}grid{% endif %}; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 18px;">
       <div class="form-group" style="margin-bottom: 0; grid-column: span 2;">
         <label class="form-label" for="quizTitle">Quiz Title *</label>
-        <input type="text" id="quizTitle" class="form-control" placeholder="e.g. Chapter 4: Cellular Respiration Assessment">
+        <input type="text" id="quizTitle" class="oui-input" placeholder="e.g. Chapter 4: Cellular Respiration Assessment">
       </div>
       <div class="form-group" style="margin-bottom: 0;">
         <label class="form-label" for="quizDuration">Duration (Minutes)</label>
-        <input type="number" id="quizDuration" class="form-control" value="30" min="1" max="360">
+        <input type="number" id="quizDuration" class="oui-input" value="30" min="1" max="360">
       </div>
       <div class="form-group" style="margin-bottom: 0;">
         <label class="form-label" for="quizPassMarks">Pass Marks</label>
-        <input type="number" id="quizPassMarks" class="form-control" value="3.0" step="0.5" min="0">
+        <input type="number" id="quizPassMarks" class="oui-input" value="3.0" step="0.5" min="0">
       </div>
     </div>
 
     <!-- Subject & Chapter -->
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px;">
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px;">
       <div class="form-group" style="margin-bottom: 0;">
         <label class="form-label" for="aiSubject">Subject *</label>
-        <input type="text" id="aiSubject" list="subjectSuggestions" class="form-control" placeholder="e.g. Biology, Computer Science, Physics">
+        <input type="text" id="aiSubject" list="subjectSuggestions" class="oui-input" placeholder="e.g. Biology, Computer Science">
         <datalist id="subjectSuggestions">
           {% for s in subjects %}
             <option value="{{ s }}">
@@ -79,7 +79,7 @@
 
       <div class="form-group" style="margin-bottom: 0;">
         <label class="form-label" for="aiChapter">Chapter / Unit</label>
-        <input type="text" id="aiChapter" list="chapterSuggestions" class="form-control" placeholder="e.g. Chapter 4: Genetics">
+        <input type="text" id="aiChapter" list="chapterSuggestions" class="oui-input" placeholder="e.g. Chapter 4: Genetics">
         <datalist id="chapterSuggestions">
           {% for c in chapters %}
             <option value="{{ c }}">
@@ -89,7 +89,7 @@
 
       <div class="form-group" style="margin-bottom: 0;">
         <label class="form-label" for="aiDifficulty">Difficulty</label>
-        <select id="aiDifficulty" class="form-control">
+        <select id="aiDifficulty" class="oui-input">
           <option value="easy">Easy</option>
           <option value="medium" selected>Medium</option>
           <option value="hard">Hard</option>
@@ -98,30 +98,32 @@
 
       <div class="form-group" style="margin-bottom: 0;">
         <label class="form-label" for="aiCount">Number of Questions (1–15)</label>
-        <input type="number" id="aiCount" class="form-control" value="5" min="1" max="15">
+        <input type="number" id="aiCount" class="oui-input" value="5" min="1" max="15">
       </div>
     </div>
 
     <!-- Topic Input Panel -->
     <div id="panelTopicInput" class="form-group">
       <label class="form-label" for="aiTopic">Topic or Learning Objective *</label>
-      <textarea id="aiTopic" rows="2" class="form-control" placeholder="e.g. Explain oxidative phosphorylation, ATP synthesis, and electron transport chain mechanisms."></textarea>
+      <textarea id="aiTopic" rows="2" class="oui-input" placeholder="e.g. Explain oxidative phosphorylation, ATP synthesis, and electron transport chain mechanisms."></textarea>
     </div>
 
     <!-- PDF Upload Panel -->
     <div id="panelPdfInput" style="display:none; margin-bottom: 18px;">
       <label class="form-label">Upload PDF Learning Material (Max 16MB)</label>
-      <div style="background-color: var(--bg-surface-elevated); border: 2px dashed var(--border-accent); border-radius: 12px; padding: 20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap: 14px;">
+      <div class="oui-card oui-card--compact oui-card--tonal" style="border: 2px dashed var(--divider); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap: 14px;">
         <div style="display:flex; align-items:center; gap: 12px;">
-          <i data-lucide="file-text" style="width: 28px; height: 28px; color: var(--success);"></i>
+          <span class="oui-icon-box oui-icon-box--success oui-icon-box--circle">
+            <i data-lucide="file-text" style="width: 20px; height: 20px;"></i>
+          </span>
           <div>
-            <div style="font-size: 14px; font-weight: 600;" id="pdfSelectedLabel">No PDF selected yet</div>
-            <div style="font-size: 12px; color: var(--text-muted);">PyMuPDF extracts text; Gemini derives questions strictly from your document.</div>
+            <div style="font-size: 0.875rem; font-weight: 600;" id="pdfSelectedLabel">No PDF selected yet</div>
+            <div class="oui-caption">PyMuPDF extracts text; Gemini derives questions strictly from your document.</div>
           </div>
         </div>
         <div>
           <input type="file" id="aiPdfFile" accept=".pdf" style="display:none;" onchange="onPdfFileChosen(this)">
-          <button type="button" onclick="document.getElementById('aiPdfFile').click()" class="btn btn-secondary btn-sm">
+          <button type="button" onclick="document.getElementById('aiPdfFile').click()" class="oui-btn oui-btn--secondary oui-btn--sm">
             <i data-lucide="upload" style="width: 14px; height: 14px;"></i>
             <span>Choose PDF</span>
           </button>
@@ -130,20 +132,20 @@
     </div>
 
     <!-- Question Types Selection -->
-    <div style="background-color: var(--bg-surface-elevated); padding: 14px 18px; border-radius: 12px; border: 1px solid var(--border-subtle); margin-bottom: 20px;">
-      <div style="font-size: 13px; font-weight: 700; margin-bottom: 10px;">Question Types to Generate *</div>
+    <div class="oui-card oui-card--compact oui-card--tonal" style="margin-bottom: 20px;">
+      <div style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 10px;">Question Types to Generate *</div>
       <div style="display:flex; gap: 20px; flex-wrap:wrap;">
-        <label style="display:flex; align-items:center; gap: 8px; font-size: 13px; cursor:pointer;">
-          <input type="checkbox" class="qtype-check" value="single" checked style="accent-color: var(--success);">
-          <span>Multiple Choice (Single Correct)</span>
+        <label style="display:flex; align-items:center; gap: 8px; font-size: 0.875rem; cursor:pointer;">
+          <input type="checkbox" class="qtype-check" value="single" checked style="width:17px; height:17px; accent-color: var(--accent-primary);">
+          <span>Multiple Choice (Single)</span>
         </label>
-        <label style="display:flex; align-items:center; gap: 8px; font-size: 13px; cursor:pointer;">
-          <input type="checkbox" class="qtype-check" value="true_false" style="accent-color: var(--success);">
+        <label style="display:flex; align-items:center; gap: 8px; font-size: 0.875rem; cursor:pointer;">
+          <input type="checkbox" class="qtype-check" value="true_false" style="width:17px; height:17px; accent-color: var(--accent-primary);">
           <span>True / False</span>
         </label>
-        <label style="display:flex; align-items:center; gap: 8px; font-size: 13px; cursor:pointer;">
-          <input type="checkbox" class="qtype-check" value="multiple" style="accent-color: var(--success);">
-          <span>Multiple Select (Multiple Correct)</span>
+        <label style="display:flex; align-items:center; gap: 8px; font-size: 0.875rem; cursor:pointer;">
+          <input type="checkbox" class="qtype-check" value="multiple" style="width:17px; height:17px; accent-color: var(--accent-primary);">
+          <span>Multiple Select</span>
         </label>
       </div>
     </div>
@@ -151,50 +153,50 @@
     <!-- Generate Action Button & Loading State -->
     <div style="display:flex; align-items:center; justify-content:space-between; gap: 16px; flex-wrap:wrap;">
       <div style="display:flex; align-items:center; gap: 16px; flex-wrap:wrap;">
-        <button type="button" onclick="generateQuestions()" id="btnGenerateQuiz" class="btn btn-success" style="background-color: var(--success); color: #fff; border-color: var(--success); padding: 12px 24px;" {% if not is_configured %}disabled{% endif %}>
+        <button type="button" onclick="generateQuestions()" id="btnGenerateQuiz" class="oui-btn oui-btn--primary" {% if not is_configured %}disabled{% endif %}>
           <i data-lucide="sparkles" style="width: 17px; height: 17px;"></i>
           <span>Generate Questions with Gemini</span>
         </button>
 
-        <div id="genLoadingIndicator" style="display:none; align-items:center; gap: 10px; font-size: 13px; color: var(--text-muted);">
-          <div style="width: 18px; height: 18px; border: 2px solid var(--border-accent); border-top-color: var(--success); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+        <div id="genLoadingIndicator" style="display:none; align-items:center; gap: 10px; font-size: 0.875rem; color: var(--text-secondary);">
+          <div style="width: 18px; height: 18px; border: 2px solid var(--divider); border-top-color: var(--accent-primary); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
           <span id="genLoadingText">Generating questions with Google Gemini...</span>
         </div>
       </div>
 
-      <label style="display:flex; align-items:center; gap: 8px; font-size: 12px; color: var(--text-muted); cursor:pointer;" title="Bypass cached responses and call Gemini for fresh questions">
-        <input type="checkbox" id="forceRefreshCheck" style="accent-color: var(--success);">
+      <label style="display:flex; align-items:center; gap: 8px; font-size: 0.8125rem; color: var(--text-secondary); cursor:pointer;" title="Bypass cached responses and call Gemini for fresh questions">
+        <input type="checkbox" id="forceRefreshCheck" style="width:16px; height:16px; accent-color: var(--accent-primary);">
         <span>Fresh Generation (Bypass Cache)</span>
       </label>
     </div>
   </div>
 
   <!-- Review & Edit Generated Questions Workspace -->
-  <div id="reviewWorkspace" class="qm-card" style="display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 14px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle);">
+  <div id="reviewWorkspace" class="oui-card" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 14px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--divider);">
       <div>
         <div style="display:flex; align-items:center; gap: 8px;">
-          <span class="badge badge-success">Review & Edit Mode</span>
-          <span style="font-size: 13px; color: var(--text-muted);"><b id="reviewCountBadge">0</b> questions ready</span>
+          <span class="oui-pill oui-pill--success">Review &amp; Edit Mode</span>
+          <span class="oui-caption"><b id="reviewCountBadge">0</b> questions ready</span>
         </div>
-        <h3 style="font-size: 18px; font-weight: 700; margin-top: 4px;">Inspect, Edit & Approve Questions</h3>
-        <p style="font-size: 12px; color: var(--text-muted);">Modify prompts, edit options, switch correct answers, delete unwanted items, or regenerate individual questions.</p>
+        <h2 class="oui-card-title" style="margin-top: 6px;">Inspect, Edit &amp; Approve Questions</h2>
+        <p class="oui-caption">Modify prompts, edit options, switch correct answers, or regenerate individual items.</p>
       </div>
 
       <div style="display:flex; align-items:center; gap: 14px; flex-wrap:wrap;">
-        <label id="publishCheckboxWrap" style="display: {% if selected_quiz_id %}none{% else %}flex{% endif %}; align-items:center; gap: 8px; font-size: 13px; cursor:pointer;">
-          <input type="checkbox" id="publishNowCheck" style="accent-color: var(--success);">
-          <span>Publish Quiz Immediately</span>
+        <label id="publishCheckboxWrap" style="display: {% if selected_quiz_id %}none{% else %}flex{% endif %}; align-items:center; gap: 8px; font-size: 0.875rem; cursor:pointer;">
+          <input type="checkbox" id="publishNowCheck" style="width:17px; height:17px; accent-color: var(--accent-primary);">
+          <span>Publish Immediately</span>
         </label>
 
-        <button type="button" onclick="saveApprovedQuiz()" id="btnSaveQuiz" class="btn btn-success" style="background-color: var(--success); color: #fff; border-color: var(--success); padding: 11px 22px;">
+        <button type="button" onclick="saveApprovedQuiz()" id="btnSaveQuiz" class="oui-btn oui-btn--success">
           <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i>
-          <span>Approve & Save Quiz</span>
+          <span>Approve &amp; Save Quiz</span>
         </button>
       </div>
     </div>
 
-    <div id="questionsEditorList" style="display:flex; flex-direction:column; gap: 18px;"></div>
+    <div id="questionsEditorList" style="display:flex; flex-direction:column; gap: 16px;"></div>
   </div>
 
 </div>
@@ -237,21 +239,13 @@
     const topicBtn = document.getElementById('tabModeTopic');
     const pdfBtn = document.getElementById('tabModePdf');
     if (mode === 'topic') {
-      topicBtn.className = 'btn btn-sm';
-      topicBtn.style.backgroundColor = 'var(--success)';
-      topicBtn.style.color = '#fff';
-      topicBtn.style.borderColor = 'var(--success)';
-      pdfBtn.className = 'btn btn-secondary btn-sm';
-      pdfBtn.style.cssText = '';
+      topicBtn.className = 'oui-btn oui-btn--primary oui-btn--sm';
+      pdfBtn.className = 'oui-btn oui-btn--secondary oui-btn--sm';
       document.getElementById('panelTopicInput').style.display = 'flex';
       document.getElementById('panelPdfInput').style.display = 'none';
     } else {
-      pdfBtn.className = 'btn btn-sm';
-      pdfBtn.style.backgroundColor = 'var(--success)';
-      pdfBtn.style.color = '#fff';
-      pdfBtn.style.borderColor = 'var(--success)';
-      topicBtn.className = 'btn btn-secondary btn-sm';
-      topicBtn.style.cssText = '';
+      pdfBtn.className = 'oui-btn oui-btn--primary oui-btn--sm';
+      topicBtn.className = 'oui-btn oui-btn--secondary oui-btn--sm';
       document.getElementById('panelTopicInput').style.display = 'none';
       document.getElementById('panelPdfInput').style.display = 'block';
     }

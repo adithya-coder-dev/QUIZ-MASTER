@@ -1,0 +1,15 @@
+{% macro modal_dialog(id, title, confirm_label='Confirm', cancel_label='Cancel') %}
+<div class="oui-modal-backdrop" id="{{ id }}" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="{{ id }}Title">
+  <div class="oui-modal">
+    <div class="oui-modal__header">
+      <h3 class="oui-section-title" id="{{ id }}Title">{{ title }}</h3>
+      <button type="button" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" onclick="OneUIModal.close('{{ id }}')" aria-label="Close dialog">
+        <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+      </button>
+    </div>
+    <div class="oui-modal__body">
+      {{ caller() }}
+    </div>
+  </div>
+</div>
+{% endmacro %}

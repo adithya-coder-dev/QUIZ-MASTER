@@ -1,0 +1,186 @@
+/* ==========================================================================
+   QuizMaster — One UI 9.0 Responsive Layout System
+   ========================================================================== */
+
+/* Shared Grid Utilities */
+.oui-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.oui-grid-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.oui-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.oui-grid-asym {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: var(--space-5);
+}
+
+/* Tablet Landscape & Compact Desktop */
+@media (max-width: 1120px) {
+  .oui-grid-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .oui-grid-asym,
+  .oui-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile & Small Tablet */
+@media (max-width: 768px) {
+  .app-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow-x: hidden;
+    transform: translateX(-100%);
+    width: min(82vw, 300px);
+    box-shadow: var(--shadow-elevated);
+    z-index: calc(var(--z-mobile-nav) + 5);
+  }
+
+  .oui-sidebar-backdrop {
+    z-index: calc(var(--z-mobile-nav) + 4);
+  }
+
+  .app-sidebar.open-mobile {
+    transform: translateX(0);
+  }
+
+  .app-header {
+    padding: 0 var(--space-4);
+  }
+
+  .content-container {
+    padding: var(--space-3) var(--space-4) calc(var(--mobile-nav-height) + var(--space-6));
+  }
+
+  .app-footer {
+    padding: var(--space-4) var(--space-4) calc(var(--mobile-nav-height) + var(--space-4));
+  }
+
+  .oui-desktop-only {
+    display: none !important;
+  }
+
+  .oui-mobile-only {
+    display: inline-flex;
+  }
+
+  .nav-link.oui-mobile-only {
+    display: flex;
+  }
+
+  .nav-link--logout {
+    min-height: 44px;
+  }
+
+  /* Bottom Navigation Bar */
+  .oui-mobile-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--mobile-nav-height);
+    background-color: var(--surface-primary);
+    border-top: 1px solid var(--divider);
+    z-index: var(--z-mobile-nav);
+    padding: 6px var(--space-2);
+  }
+
+  .oui-mobile-nav__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    flex: 1;
+    padding: 6px 8px;
+    border-radius: var(--radius-pill);
+    text-decoration: none;
+    color: var(--text-secondary);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    transition: background-color var(--dur-micro) var(--ease-oneui),
+                color var(--dur-micro) var(--ease-oneui);
+  }
+
+  .oui-mobile-nav__item.active {
+    color: var(--accent-primary);
+    background-color: var(--accent-container);
+  }
+
+  /* Quick Actions & Grids on Mobile */
+  .oui-quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .oui-quick-tile--wide {
+    grid-column: span 2;
+  }
+
+  .oui-grid-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .oui-card,
+  .qm-card {
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+  }
+
+  .oui-card--hero {
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+  }
+
+  /* Bottom Sheet Behavior on Mobile */
+  .oui-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .oui-modal {
+    max-width: 100%;
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+    padding: var(--space-6) var(--space-5) var(--space-7);
+    transform: translateY(100%);
+  }
+
+  .oui-modal-backdrop.is-open .oui-modal {
+    transform: translateY(0);
+  }
+
+  .oui-toast-stack,
+  .toast-container {
+    bottom: calc(var(--mobile-nav-height) + var(--space-3));
+    right: var(--space-4);
+    left: var(--space-4);
+  }
+
+  .oui-toast,
+  .toast-card {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

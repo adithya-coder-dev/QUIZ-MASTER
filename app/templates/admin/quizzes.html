@@ -1,22 +1,21 @@
 {% extends "base.html" %}
+{% from "components/empty_state.html" import empty_state %}
 
-{% block title %}All Platform Quizzes — Quiz Master{% endblock %}
-{% block page_heading %}Platform Quiz Oversight{% endblock %}
+{% block title %}All Platform Quizzes — QuizMaster{% endblock %}
+{% block page_heading %}Platform Quizzes{% endblock %}
 
 {% block content %}
-<div style="display:flex; flex-direction:column; gap: 24px;">
+<div class="oui-stack">
 
-  <div class="qm-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
-      <div>
-        <h3 style="font-size: 18px; font-weight: 700;">All Platform Assessments ({{ quizzes|length }})</h3>
-        <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Review quizzes authored across all instructors</p>
-      </div>
-    </div>
+  <section class="oui-reveal oui-reveal--1">
+    <h1 class="oui-page-title">Platform Quizzes ({{ quizzes|length }})</h1>
+    <p class="oui-subtitle" style="margin-top: 4px;">Review and moderate assessments authored across all instructors.</p>
+  </section>
 
+  <section class="oui-card oui-reveal oui-reveal--2">
     {% if quizzes %}
-    <div class="qm-table-container">
-      <table class="qm-table">
+    <div class="oui-table-wrap">
+      <table class="oui-table">
         <thead>
           <tr>
             <th>Quiz Title</th>
@@ -25,29 +24,27 @@
             <th>Questions</th>
             <th>Duration</th>
             <th>Status</th>
-            <th style="text-align: right;">Administrative Action</th>
+            <th style="text-align: right;">Action</th>
           </tr>
         </thead>
         <tbody>
           {% for q in quizzes %}
           <tr>
-            <td style="font-weight: 700;">{{ q.title }}</td>
-            <td>{{ q.creator.full_name }} ({{ q.creator.username }})</td>
-            <td><span class="badge badge-primary">{{ q.subject }}</span></td>
+            <td style="font-weight: 600;">{{ q.title }}</td>
+            <td class="oui-caption">{{ q.creator.full_name }} (@{{ q.creator.username }})</td>
+            <td><span class="oui-pill oui-pill--accent">{{ q.subject }}</span></td>
             <td>{{ q.questions|length }} items</td>
             <td>{{ q.duration_minutes }} mins</td>
             <td>
-              {% if q.is_published %}
-                <span class="badge badge-success">Published</span>
-              {% else %}
-                <span class="badge badge-warning">Draft</span>
-              {% endif %}
+              <span class="oui-pill {{ 'oui-pill--success' if q.is_published else 'oui-pill--warning' }}">
+                {{ 'Published' if q.is_published else 'Draft' }}
+              </span>
             </td>
             <td style="text-align: right;">
               <form method="POST" action="{{ url_for('admin.admin_toggle_publish', quiz_id=q.id) }}" style="display:inline;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-secondary btn-sm">
-                  <i data-lucide="{% if q.is_published %}eye-off{% else %}globe{% endif %}" style="width: 14px; height: 14px;"></i>
+                <button type="submit" class="oui-btn oui-btn--secondary oui-btn--sm">
+                  <i data-lucide="{{ 'eye-off' if q.is_published else 'globe' }}" style="width: 14px; height: 14px;"></i>
                   <span>{{ 'Unpublish' if q.is_published else 'Publish' }}</span>
                 </button>
               </form>
@@ -58,11 +55,9 @@
       </table>
     </div>
     {% else %}
-    <div style="text-align: center; padding: 40px 10px; color: var(--text-muted); font-size: 13px;">
-      No quizzes found on the platform.
-    </div>
+      {{ empty_state(icon='layers', title='No quizzes found', description='Quizzes created by instructors will appear here.') }}
     {% endif %}
-  </div>
+  </section>
 
 </div>
 {% endblock %}

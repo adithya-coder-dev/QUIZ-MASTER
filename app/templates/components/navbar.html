@@ -1,0 +1,30 @@
+<header class="app-header">
+  <div style="display:flex; align-items:center; gap: 12px; min-width: 0;">
+    {% if current_user %}
+      <button id="sidebarToggleBtn" onclick="toggleSidebar()" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" title="Toggle Navigation" aria-label="Toggle Navigation">
+        <i data-lucide="menu" class="oui-mobile-only" style="width:16px; height:16px;"></i>
+        <i data-lucide="panel-left" class="oui-desktop-only" style="width:16px; height:16px;"></i>
+      </button>
+    {% else %}
+      <div style="display:flex; align-items:center; gap: 10px;">
+        <div class="oui-brand-mark" style="width:34px; height:34px; font-size:0.875rem;">QM</div>
+        <span class="oui-brand-title" style="font-size:1.0625rem;">QuizMaster</span>
+      </div>
+    {% endif %}
+    <span style="font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+      {{ page_heading_text }}
+    </span>
+  </div>
+
+  <div style="display:flex; align-items:center; gap: 8px;">
+    <button onclick="toggleDarkMode()" class="oui-btn oui-btn--secondary oui-btn--icon oui-btn--sm" title="Switch Theme" aria-label="Switch Theme">
+      <i data-lucide="sun" id="themeSun" style="width:16px; height:16px; display:none;"></i>
+      <i data-lucide="moon" id="themeMoon" style="width:16px; height:16px;"></i>
+    </button>
+
+    {% if not current_user %}
+      <a href="{{ url_for('auth.login') }}" class="oui-btn oui-btn--secondary oui-btn--sm">Sign In</a>
+      <a href="{{ url_for('auth.register') }}" class="oui-btn oui-btn--primary oui-btn--sm">Sign Up</a>
+    {% endif %}
+  </div>
+</header>

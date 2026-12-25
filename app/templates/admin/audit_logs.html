@@ -1,65 +1,62 @@
 {% extends "base.html" %}
+{% from "components/empty_state.html" import empty_state %}
 
-{% block title %}Audit Trail — Quiz Master{% endblock %}
-{% block page_heading %}Security & Audit Event Logs{% endblock %}
+{% block title %}Audit Trail — QuizMaster{% endblock %}
+{% block page_heading %}Audit Logs{% endblock %}
 
 {% block content %}
-<div style="display:flex; flex-direction:column; gap: 24px;">
+<div class="oui-stack">
 
-  <div class="qm-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
-      <div>
-        <h3 style="font-size: 18px; font-weight: 700;">Immutable Security Audit Trail</h3>
-        <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Records user authentication, quiz creation, state transitions, and administrative operations</p>
-      </div>
-      <span class="badge badge-primary">{{ logs|length }} Events Logged</span>
+  <section class="oui-greeting-banner oui-reveal oui-reveal--1" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap: 16px;">
+    <div>
+      <h1 class="oui-page-title">Security Audit Trail</h1>
+      <p class="oui-subtitle" style="margin-top: 4px;">Records authentication, quiz creation, state transitions, and administrative operations.</p>
     </div>
+    <span class="oui-pill oui-pill--accent">{{ logs|length }} Events Logged</span>
+  </section>
 
+  <section class="oui-card oui-reveal oui-reveal--2">
     {% if logs %}
-    <div class="qm-table-container">
-      <table class="qm-table">
+    <div class="oui-table-wrap">
+      <table class="oui-table">
         <thead>
           <tr>
-            <th>Timestamp UTC</th>
+            <th>Timestamp (UTC)</th>
             <th>Action</th>
-            <th>Target Resource</th>
-            <th>Responsible User</th>
+            <th>Resource</th>
+            <th>User</th>
             <th>IP Address</th>
-            <th>Operation Details</th>
+            <th>Details</th>
           </tr>
         </thead>
         <tbody>
           {% for log in logs %}
           <tr>
-            <td style="font-family: monospace; font-size: 11px; color: var(--text-muted);">
-              {{ log.created_at.strftime("%Y-%m-%d %H:%M:%S") }}
-            </td>
+            <td class="oui-caption" style="font-family: monospace;">{{ log.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
             <td>
-              <span class="badge {% if 'failure' in log.action or 'deleted' in log.action %}badge-danger{% elif 'success' in log.action or 'created' in log.action %}badge-success{% else %}badge-primary{% endif %}">
+              <span class="oui-pill {% if 'failure' in log.action or 'deleted' in log.action %}oui-pill--error{% elif 'success' in log.action or 'created' in log.action %}oui-pill--success{% else %}oui-pill--accent{% endif %}">
                 {{ log.action }}
               </span>
             </td>
             <td><b>{{ log.resource_type }}</b> {% if log.resource_id %}#{{ log.resource_id }}{% endif %}</td>
             <td>
               {% if log.user %}
-                {{ log.user.username }} ({{ log.user.role.name }})
+                {{ log.user.username }} <span class="oui-caption">({{ log.user.role.name }})</span>
               {% else %}
-                <span style="color: var(--text-muted); font-style: italic;">Anonymous / System</span>
+                <span class="oui-caption" style="font-style: italic;">Anonymous / System</span>
               {% endif %}
             </td>
-            <td style="font-family: monospace; font-size: 11px;">{{ log.ip_address or '127.0.0.1' }}</td>
-            <td style="color: var(--text-main); font-size: 12px;">{{ log.details or '-' }}</td>
+            <td class="oui-caption" style="font-family: monospace;">{{ log.ip_address or '127.0.0.1' }}</td>
+            <td style="font-size: 0.8125rem;">{{ log.details or '-' }}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
     {% else %}
-    <div style="text-align: center; padding: 40px 10px; color: var(--text-muted); font-size: 13px;">
-      No audit records found.
-    </div>
+      {{ empty_state(icon='activity', title='No audit records found', description='Security and administrative events will be logged here.') }}
     {% endif %}
-  </div>
+  </section>
 
 </div>
 {% endblock %}

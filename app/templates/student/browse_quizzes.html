@@ -1,113 +1,112 @@
 {% extends "base.html" %}
+{% from "components/empty_state.html" import empty_state %}
 
-{% block title %}Browse Quizzes — Quiz Master{% endblock %}
-{% block page_heading %}Assessment Catalog{% endblock %}
+{% block title %}Browse Quizzes — QuizMaster{% endblock %}
+{% block page_heading %}Explore Quizzes{% endblock %}
 
 {% block content %}
-<div style="display:flex; flex-direction:column; gap: 24px;">
+<div class="oui-stack">
+
+  <section class="oui-reveal oui-reveal--1">
+    <h1 class="oui-page-title">Assessment Catalog</h1>
+    <p class="oui-subtitle" style="margin-top: 4px;">Find published assessments by subject or difficulty.</p>
+  </section>
 
   <!-- Search and Filtering Header -->
-  <div class="qm-card" style="padding: 18px 24px;">
-    <form method="GET" action="{{ url_for('student.browse_quizzes') }}" style="display:flex; gap: 14px; flex-wrap: wrap; align-items:center;">
-      <div style="flex: 1; min-width: 240px; position:relative;">
-        <input type="text" name="q" value="{{ current_search }}" placeholder="Search quizzes by title or keyword..." class="form-control" style="padding-left: 38px;">
-        <i data-lucide="search" style="position:absolute; left: 12px; top: 50%; transform:translateY(-50%); width: 16px; height: 16px; color: var(--text-muted);"></i>
+  <section class="oui-card oui-card--compact oui-reveal oui-reveal--2">
+    <form method="GET" action="{{ url_for('student.browse_quizzes') }}" style="display:flex; gap: 12px; flex-wrap: wrap; align-items:center;">
+      <div style="flex: 1; min-width: 220px; position:relative;">
+        <input type="text" name="q" value="{{ current_search }}" placeholder="Search quizzes by title or keyword..." class="oui-input" style="padding-left: 40px;">
+        <i data-lucide="search" style="position:absolute; left: 14px; top: 50%; transform:translateY(-50%); width: 16px; height: 16px; color: var(--text-secondary);"></i>
       </div>
 
-      <div style="min-width: 160px;">
-        <select name="subject" class="form-control" onchange="this.form.submit()">
-          <option value="">All Subjects</option>
-          {% for s in all_subjects %}
-            <option value="{{ s }}" {% if current_subject == s %}selected{% endif %}>{{ s }}</option>
-          {% endfor %}
-        </select>
-      </div>
+      <select name="subject" class="oui-input" style="width:auto; min-width: 150px;" onchange="this.form.submit()">
+        <option value="">All Subjects</option>
+        {% for s in all_subjects %}
+          <option value="{{ s }}" {% if current_subject == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
 
-      <div style="min-width: 140px;">
-        <select name="difficulty" class="form-control" onchange="this.form.submit()">
-          <option value="">All Difficulties</option>
-          <option value="easy" {% if current_difficulty == 'easy' %}selected{% endif %}>Easy</option>
-          <option value="medium" {% if current_difficulty == 'medium' %}selected{% endif %}>Medium</option>
-          <option value="hard" {% if current_difficulty == 'hard' %}selected{% endif %}>Hard</option>
-        </select>
-      </div>
+      <select name="difficulty" class="oui-input" style="width:auto; min-width: 140px;" onchange="this.form.submit()">
+        <option value="">All Difficulties</option>
+        <option value="easy" {% if current_difficulty == 'easy' %}selected{% endif %}>Easy</option>
+        <option value="medium" {% if current_difficulty == 'medium' %}selected{% endif %}>Medium</option>
+        <option value="hard" {% if current_difficulty == 'hard' %}selected{% endif %}>Hard</option>
+      </select>
 
-      <button type="submit" class="btn btn-primary btn-sm" style="padding: 10px 18px;">
-        <span>Filter</span>
-      </button>
+      <button type="submit" class="oui-btn oui-btn--primary oui-btn--sm">Filter</button>
 
       {% if current_search or current_subject or current_difficulty %}
-      <a href="{{ url_for('student.browse_quizzes') }}" class="btn btn-secondary btn-sm" style="padding: 10px 14px;">
-        <span>Clear</span>
-      </a>
+        <a href="{{ url_for('student.browse_quizzes') }}" class="oui-btn oui-btn--secondary oui-btn--sm">Clear</a>
       {% endif %}
     </form>
-  </div>
+  </section>
 
   <!-- Quizzes Grid -->
   {% if quizzes %}
-  <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
+  <section style="display:grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: var(--space-4);" class="oui-reveal oui-reveal--3">
     {% for q in quizzes %}
     {% set prev_res = completed_map.get(q.id) %}
-    <div class="qm-card" style="display:flex; flex-direction:column; justify-content:space-between; gap: 16px;">
+    <div class="oui-card oui-card--interactive" style="display:flex; flex-direction:column; justify-content:space-between; gap: 16px;">
       <div>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
-          <span class="badge badge-primary">{{ q.subject }}</span>
-          <span class="badge {% if q.difficulty == 'easy' %}badge-success{% elif q.difficulty == 'hard' %}badge-danger{% else %}badge-warning{% endif %}">
+          <span class="oui-pill oui-pill--accent">{{ q.subject }}</span>
+          <span class="oui-pill {% if q.difficulty == 'easy' %}oui-pill--success{% elif q.difficulty == 'hard' %}oui-pill--error{% else %}oui-pill--warning{% endif %}">
             {{ q.difficulty|capitalize }}
           </span>
         </div>
 
-        <h3 style="font-size: 17px; font-weight: 700;">{{ q.title }}</h3>
-        <p style="font-size: 13px; color: var(--text-muted); margin-top: 6px; line-height: 1.45;">
-          {{ q.description or 'Official assessment evaluation created on Quiz Master.' }}
+        <h2 class="oui-card-title">{{ q.title }}</h2>
+        <p class="oui-subtitle" style="margin-top: 6px; font-size: 0.8125rem;">
+          {{ q.description or 'Official assessment evaluation created on QuizMaster.' }}
         </p>
       </div>
 
       <div>
-        <!-- Stats list -->
-        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; background-color: var(--bg-surface-elevated); padding: 10px; border-radius: 10px; margin-bottom: 14px; font-size: 11px;">
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; background-color: var(--surface-elevated); padding: 10px; border-radius: var(--radius-sm); margin-bottom: 14px; font-size: 0.75rem;">
           <div>
-            <div style="color: var(--text-muted);">Duration</div>
-            <div style="font-weight: 700; color: var(--text-main); margin-top: 2px;">{{ q.duration_minutes }}m</div>
+            <div class="oui-caption">Duration</div>
+            <div style="font-weight: 700; margin-top: 2px;">{{ q.duration_minutes }}m</div>
           </div>
           <div>
-            <div style="color: var(--text-muted);">Questions</div>
-            <div style="font-weight: 700; color: var(--text-main); margin-top: 2px;">{{ q.questions|length }}</div>
+            <div class="oui-caption">Questions</div>
+            <div style="font-weight: 700; margin-top: 2px;">{{ q.questions|length }}</div>
           </div>
           <div>
-            <div style="color: var(--text-muted);">Total Marks</div>
-            <div style="font-weight: 700; color: var(--text-main); margin-top: 2px;">{{ q.total_marks }}</div>
+            <div class="oui-caption">Total Marks</div>
+            <div style="font-weight: 700; margin-top: 2px;">{{ q.total_marks }}</div>
           </div>
         </div>
 
-        <!-- Action / Status -->
         {% if prev_res %}
           <div style="display:flex; align-items:center; justify-content:space-between; gap: 8px;">
-            <span class="badge {% if prev_res.is_passed %}badge-success{% else %}badge-danger{% endif %}">
+            <span class="oui-pill {% if prev_res.is_passed %}oui-pill--success{% else %}oui-pill--error{% endif %}">
               Completed: {{ prev_res.percentage }}%
             </span>
-            <a href="{{ url_for('student.view_result', result_id=prev_res.id) }}" class="btn btn-secondary btn-sm">
-              <span>View Scorecard</span>
+            <a href="{{ url_for('student.view_result', result_id=prev_res.id) }}" class="oui-btn oui-btn--secondary oui-btn--sm">
+              <span>Scorecard</span>
               <i data-lucide="arrow-right" style="width: 13px; height: 13px;"></i>
             </a>
           </div>
         {% else %}
-          <a href="{{ url_for('student.quiz_details', quiz_id=q.id) }}" class="btn btn-primary" style="width: 100%;">
-            <span>Review & Begin Exam</span>
+          <a href="{{ url_for('student.quiz_details', quiz_id=q.id) }}" class="oui-btn oui-btn--primary" style="width: 100%;">
+            <span>Review &amp; Begin</span>
             <i data-lucide="arrow-right" style="width: 15px; height: 15px;"></i>
           </a>
         {% endif %}
       </div>
     </div>
     {% endfor %}
-  </div>
+  </section>
   {% else %}
-  <div class="qm-card" style="text-align: center; padding: 60px 20px;">
-    <i data-lucide="search-x" style="width: 48px; height: 48px; opacity: 0.4; margin-bottom: 16px;"></i>
-    <h3 style="font-size: 18px; font-weight: 700;">No quizzes match your filter criteria</h3>
-    <p style="font-size: 14px; color: var(--text-muted); margin-top: 6px;">Try adjusting your search terms or clearing subject filters.</p>
-    <a href="{{ url_for('student.browse_quizzes') }}" class="btn btn-secondary" style="margin-top: 18px;">Reset Filters</a>
+  <div class="oui-card oui-reveal oui-reveal--3">
+    {{ empty_state(
+      icon='search-x',
+      title='No quizzes match your filter criteria',
+      description='Try adjusting your search terms or clearing subject filters.',
+      cta_text='Reset Filters',
+      cta_url=url_for('student.browse_quizzes')
+    ) }}
   </div>
   {% endif %}
 
